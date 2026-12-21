@@ -13,6 +13,27 @@ transport="${DTV_VERIFY_TRANSPORT:-external}"
 [[ "$transport" == external || "$transport" == server-public ]] || exit 2
 [[ "$public" =~ ^https?://[A-Za-z0-9._:-]+$ ]] || exit 2
 [[ "$remote" =~ ^/[A-Za-z0-9._/-]+$ && "$project" =~ ^[A-Za-z0-9_-]+$ ]] || exit 2
+
+require_docker() {
+  if docker info >/dev/null 2>&1; then return 0; fi
+  if [[ "$(uname -s)" == Darwin ]] && [[ -d /Applications/Docker.app ]]; then
+    echo '未检测到 Docker 守护进程，正在尝试启动 Docker Desktop…' >&2
+    open -a Docker >/dev/null 2>&1 || true
+    for _ in $(seq 1 90); do
+      if docker info >/dev/null 2>&1; then
+        echo 'Docker 已就绪。' >&2
+        return 0
+      fi
+      sleep 2
+    done
+  fi
+  echo '无法连接 Docker API，部署已中止（本次不会上传镜像）。' >&2
+  echo 'macOS：请先打开 Docker Desktop，等待 Running 后执行: open -a Docker && bash scripts/deploy-server.sh' >&2
+  echo 'Linux：请启动 Docker 服务，例如: sudo systemctl start docker' >&2
+  exit 1
+}
+require_docker
+
 context="$(mktemp -d "${TMPDIR:-/tmp}/dtv-full-deploy.XXXXXX")"
 # 从固定提交的隔离快照构建，既不读取开发中的代码，也不回写生成签名文件。
 trap 'rm -rf "$context"' EXIT

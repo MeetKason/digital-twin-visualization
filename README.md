@@ -65,6 +65,7 @@ AUTH_USERS_FILE="$PWD/deploy/auth/users.json" DEMO_ENABLED=false npm run dev
 - 数据源为 Mock。当前入口是 HTTP，供联调使用；正式访问前配置 HTTPS，并保持 Secure Cookie。
 - 初始密码在部署机 `work/deploy-secrets/server-admin-password.txt`。首次登录后立即更换。该文件留在部署机。
 - 更新：工作区干净且与远端提交一致时，在仓库根目录执行 `bash scripts/deploy-server.sh`。预检失败保持旧版本；切换失败恢复旧镜像，并保留数据库和文件卷。
+- 部署依赖本机 **Docker Desktop / Docker Engine** 与 `docker buildx`；脚本会在构建前检查 Docker，macOS 上可尝试自动启动 Docker Desktop。
 - 重新部署前先备份，并保留 `dtv_postgres-data` 与 `dtv_platform-files`。安装、升级和回滚见 [离线交付手册](deploy/README-offline.md)。
 
 ## 工程结构
