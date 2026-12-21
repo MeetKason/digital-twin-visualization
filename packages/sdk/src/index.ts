@@ -199,6 +199,7 @@ export interface MapFacade {
   /** 在地图场景中切换 Cesium 雨、雪和雾效果。 */
   setEnvironment?(environment: "none" | "rain" | "snow" | "fog"): void;
   showCruisePath?(points: import("@dtv/contracts").CruisePoint[], routeHeightM?: number): () => void;
+  clearDeviceAlert?(): void;
   showDeviceAlert?(device: { name: string; lon: number; lat: number; alert: string | null }): void;
   tilt?(): void;
   rotate?(): void;

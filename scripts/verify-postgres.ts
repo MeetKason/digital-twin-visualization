@@ -2,7 +2,10 @@ import { TenantLicensing } from "../apps/core-api/src/platform/licensing";
 import { LicensePayloadSchema, licenseCanonical } from "../packages/contracts/src/licensing";
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID, generateKeyPairSync, sign } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Pool } from "pg";
 import assert from "node:assert/strict";
 import { PostgresRepository } from "../apps/core-api/src/platform/repository";
@@ -225,6 +228,37 @@ try {
   assert.equal((projected?.data as { stations: unknown[] }).stations.length, 1);
   assert.equal((projected?.data as { bookmarks: unknown[] }).bookmarks.length, 1);
   assert.equal((projected?.data as { plans: { points: unknown[] }[] }).plans[0].points.length, 1);
+  await pool.query(
+    `INSERT INTO platform_configuration(tenant_id, config_key, revision, data) VALUES('export-tenant', 'scenario:chengdu', 1, $1::jsonb)`,
+    [
+      JSON.stringify({
+        draft: null,
+        published: { formatVersion: 1, coreApi: 1 },
+        history: [],
+      }),
+    ],
+  );
+  const exportDir = await mkdtemp(join(tmpdir(), "dtv-export-pg-"));
+  const connectionString = `postgres://dtv:$password@127.0.0.1:${port}/dtv`;
+  execFileSync(
+    process.execPath,
+    [
+      "scripts/export-tenant-delivery.mjs",
+      "--tenant",
+      "export-tenant",
+      "--out",
+      exportDir,
+      "--database-url",
+      connectionString,
+    ],
+    { cwd: process.cwd(), stdio: "pipe" },
+  );
+  const manifest = JSON.parse(
+    await readFile(join(exportDir, "DELIVERY_MANIFEST.json"), "utf8"),
+  );
+  assert.equal(manifest.source.mode, "postgresql");
+  assert.equal(manifest.scenarioDocuments.length, 1);
+  assert.equal(manifest.scenarioDocuments[0].sceneId, "chengdu");
   console.log(
     "PostgreSQL 16 verification passed: migration, concurrent CAS, normalized entity reads/writes, two-person publication approval/activation/rollback, tenant isolation, signed tenant license import/revocation across instances, audit, session restore/revocation.",
   );

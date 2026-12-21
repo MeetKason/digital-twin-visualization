@@ -2,7 +2,7 @@
 export const pluginTrustRoots: Record<string, JsonWebKey> = {
   "build-root": {
     "crv": "Ed25519",
-    "x": "51SvO8d2NDoFDPv7EIwtqekcLaB_DHSQ3R0C8JXg7gQ",
+    "x": "FhCsUpZMloadng_Ies4xXdDJoYQwARKS7ZI8M0kgOEk",
     "kty": "OKP"
   }
 };

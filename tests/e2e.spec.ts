@@ -328,6 +328,12 @@ test("按菜单：工具书签、漫游方案、点位录入与刷新、专题�
   await expect(page.getByText("设备监控 · Mock 演示", { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Mock 设备遥测清单" }).locator("tbody tr[data-row-key]")).toHaveCount(6);
   await expect(page.getByRole("table", { name: "Mock 设备遥测清单" })).toContainText("模拟心跳");
+  const locateButton = page
+    .getByRole("table", { name: "Mock 设备遥测清单" })
+    .getByRole("button", { name: "定位设备" })
+    .first();
+  await locateButton.click();
+  await expect(page.locator(".workspace")).toBeVisible();
   await page
     .locator(".side-navigation")
     .getByRole("button", { name: "系统管理" })
@@ -1226,4 +1232,32 @@ test("沙箱启动失败回收注册项，在途Provider卸载后不残留请求
   await handle.unload();return{failed,message:await pending,disposed,iframes:document.querySelectorAll('iframe[title^="已隔离插件"]').length};
  });
  expect(result.failed).toBe(true);expect(result.message).toContain("卸载");expect(result.disposed).toBe(2);expect(result.iframes).toBe(0);
+});
+
+test("地图加载运行时分块并在启用气温图层后加载气象渲染分块", async ({ page }) => {
+  const scripts = new Set<string>();
+  page.on("response", (response) => {
+    if (response.request().resourceType() !== "script") return;
+    if (!response.ok()) return;
+    scripts.add(response.url());
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "进入演示系统" }).click();
+  await expect(page.locator("canvas").first()).toBeVisible({ timeout: 60000 });
+  await expect
+    .poll(() => [...scripts].some((url) => /map-runtime|MapView/.test(url)))
+    .toBe(true);
+  const before = scripts.size;
+  await page.getByRole("switch", { name: "气温实况" }).click();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-layer="temperature"]')?.getAttribute("data-status") === "on",
+  );
+  await expect
+    .poll(
+      () =>
+        [...scripts].some((url) => /map-weather|weatherRendering/.test(url)) ||
+        scripts.size > before,
+      { timeout: 15000 },
+    )
+    .toBe(true);
 });

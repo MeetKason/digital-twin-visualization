@@ -7,6 +7,7 @@ import {
   saveStation,
   movePoint,
   validatePlan,
+  parseCruisePlanFile,
 } from "../packages/contracts/src/business";
 describe("地图工具", () => {
   it("校验经纬度且空值不可转成0", () => {
@@ -80,6 +81,17 @@ describe("点位与方案", () => {
     expect(movePoint(a, 0, 1).map((x) => x.id)).toEqual(["2", "1"]);
     expect(b.map((x) => x.id)).toEqual(["1", "2"]);
     expect(() => validatePlan({ name: "", points: [] })).toThrow();
+  });
+  it("巡航方案文件校验地区和点位参数", () => {
+    const plan = { id: "route", name: "演示路线", saved: true, points: [{
+      id: "point", name: "节点", lon: 108.9, lat: 34.3, height: 400,
+      duration: 10, transition: 2, direction: 1, loops: 1, radius: 2000,
+      pitch: -20, orbitEnabled: false,
+    }] };
+    const file = { format: "dtv-cruise-plan", version: 1, sceneId: "xian", plan };
+    expect(parseCruisePlanFile(file, "xian").points[0].name).toBe("节点");
+    expect(() => parseCruisePlanFile(file, "taiyuan")).toThrow("地区");
+    expect(() => parseCruisePlanFile({ ...file, plan: { ...plan, points: [{ ...plan.points[0], lon: 999 }] } }, "xian")).toThrow();
   });
 });
 

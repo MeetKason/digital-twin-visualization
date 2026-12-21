@@ -64,3 +64,19 @@ DTV_VERSION=0.3.0 docker compose -f deploy/compose.yaml up -d --no-build --pull 
 离线包包含`extensions/backend-template`的独立Node/Docker模板、`sdk/packages`的SDK/契约/插件示例源码、`sdk/scripts/license-tool.ts`和无签名载荷示例。前端插件构建及签发工具需要维护机已准备的本项目Node依赖/离线缓存；这些源码不是另一个可直接npm启动的完整主工程。独立后端模板自身没有npm运行依赖。现场接入仍需编写客户适配逻辑并完成真实接口验收。
 
 打包仅复制公钥和示例源码，不复制现场扩展映射中的令牌、真实账号、实际天擎连接配置或签发私钥。服务器扩展映射可放`deploy/licensing/extension-services.json`，其中只有tokenEnv名字，实际令牌需显式注入core-api容器环境；模板服务仅加入内部网络。
+
+## 租户场景配置导出（文件模式）
+
+离线安装包默认不携带某租户已发布的运行时场景包。若只需迁移菜单/图层/主题等声明式配置，可在源机构建机从文件仓库导出：
+
+```bash
+npm run export:tenant-delivery -- --tenant customer-a --out /absolute/path/customer-a-delivery
+```
+
+若 API 已使用 PostgreSQL，可改用数据库连接导出同结构产物：
+
+```bash
+DATABASE_URL="postgres://..." npm run export:tenant-delivery -- --tenant customer-a --out /absolute/path/customer-a-delivery
+```
+
+产物包含 `scenario-packs/<sceneId>.json` 与 `DELIVERY_MANIFEST.json`。目标机完成离线安装并登录平台管理员后，在「系统管理 → 场景包」导入 JSON、校验并发布。站点、漫游、模型、视频、PDF 与入库观测仍需通过 `scripts/backup.sh` / `scripts/restore.sh` 成套迁移数据库与 `platform-files` 卷，不能仅靠场景 JSON 替代。

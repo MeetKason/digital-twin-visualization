@@ -42,5 +42,26 @@ export default defineConfig({
     },
   },
   },
-  build: { chunkSizeWarningLimit: 1500 },
+  build: {
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("/src/map/") || id.includes("\\src\\map\\")) {
+            return "map-runtime";
+          }
+          if (
+            id.includes("weatherRendering") ||
+            id.includes("windParticles")
+          ) {
+            return "map-weather";
+          }
+          if (id.includes("node_modules/cesium")) {
+            return "cesium-vendor";
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 });

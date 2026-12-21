@@ -220,6 +220,17 @@ try {
       .locator(".model-preview-canvas canvas")
       .waitFor({ state: "visible", timeout: 60000 });
     timings.modelPreviewReadyMs = performance.now() - started;
+    await page.getByRole("button", { name: "关闭管理/上传模型" }).click();
+    await page
+      .locator(".side-navigation")
+      .getByRole("button", { name: "路径漫游" })
+      .click();
+    await page.getByRole("button", { name: /Mock · 西安站点巡检/ }).click();
+    started = performance.now();
+    await page.getByRole("button", { name: "开始漫游", exact: true }).click();
+    await page.getByText("自动漫游进行中").waitFor({ state: "visible", timeout: 60000 });
+    timings.cruisePlaybackStartMs = performance.now() - started;
+    await page.getByRole("button", { name: "停止漫游" }).click();
     raw.push(timings);
     await page.close();
   }
@@ -247,6 +258,7 @@ try {
       temperatureLayerMs: "气温图层启用至 Cesium 图层状态 on",
       modelUploadMs: "提交固定小型 GLTF 至服务端接收且登记可见",
       modelPreviewReadyMs: "地图预览点击至模型二进制读取完成且预览画布就绪",
+      cruisePlaybackStartMs: "选择预置漫游方案并点击开始至播放状态就绪",
     },
     rawSamples: raw,
     summary: metrics,

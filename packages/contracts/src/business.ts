@@ -56,6 +56,8 @@ export interface CruisePoint {
   height: number;
   duration: number;
   transition: number;
+  /** 仅在开启时执行该点位的镜头环绕；旧方案缺省时视为关闭。 */
+  orbitEnabled?: boolean;
   direction: 1 | -1;
   loops: number;
   radius: number;
@@ -350,6 +352,7 @@ const pointSchema = z.object({
   height: z.number(),
   duration: z.number(),
   transition: z.number(),
+  orbitEnabled: z.boolean().optional(),
   direction: z.union([z.literal(1), z.literal(-1)]),
   loops: z.number(),
   radius: z.number(),
@@ -408,6 +411,18 @@ const businessSchema = z.object({
   stationTypes: z.array(z.object({ id: stringId, name: z.string().min(1).max(80), fields: z.array(z.object({ key: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/), name: z.string().min(1).max(80), required: z.boolean() })).max(30) })).max(100).optional(),
   importReports: z.array(z.object({ id: stringId, fileName: z.string().max(200), createdAt: z.iso.datetime(), imported: z.number().int().nonnegative(), skipped: z.number().int().nonnegative(), errors: z.array(z.object({ line: z.number().int().positive(), message: z.string().max(500) })).max(2000) })).max(200).optional(),
 });
+/** 巡航文件只携带单个方案；导入前复用业务契约和播放参数校验。 */
+export function parseCruisePlanFile(raw: unknown, sceneId: string): CruisePlan {
+  const file = z.object({
+    format: z.literal("dtv-cruise-plan"),
+    version: z.literal(1),
+    sceneId: stringId,
+    plan: businessSchema.shape.plans.element,
+  }).parse(raw);
+  if (file.sceneId !== sceneId) throw new Error("巡航方案所属地区与当前地区不一致");
+  validatePlan(file.plan);
+  return file.plan;
+}
 export function parseBusinessData(raw: unknown, sceneId: string): BusinessData {
   const value = businessSchema.parse(raw);
   if (value.stations.some((s) => s.sceneId !== sceneId))

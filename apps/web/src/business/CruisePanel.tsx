@@ -1,10 +1,10 @@
 import { UiButton, UiInput, UiSelect } from "../ui/controls";
-import { InputNumber, message, Popconfirm, Slider } from "antd";
+import { InputNumber, message, Popconfirm, Slider, Switch, Upload } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import type { CruiseController, CruiseProgress, MapFacade } from "@dtv/sdk";
-import { movePoint, validatePlan, type CruisePoint } from "@dtv/contracts";
-import type { Business } from "./useBusiness";
+import { movePoint, parseCruisePlanFile, validatePlan, type CruisePoint } from "@dtv/contracts";
+import { download, type Business } from "./useBusiness";
 import { Modal } from "./Modal";
 import { readFile } from "./files";
 import { createId } from "../id";
@@ -173,8 +173,9 @@ export function CruisePanel({
           <span>{data.plans.length} 个</span>
         </div>
         <div className="panel-body">
+          <div className="cruise-library-actions">
           <UiButton
-            className="primary wide"
+            className="primary"
             disabled={!business.canWrite}
             onClick={async () => {
               if (!business.canWrite) {
@@ -202,6 +203,39 @@ export function CruisePanel({
           >
             新建方案
           </UiButton>
+          <Upload
+            accept=".json,application/json"
+            showUploadList={false}
+            disabled={!business.canWrite || running}
+            beforeUpload={async (file) => {
+              try {
+                if (file.size > 256 * 1024) throw new Error("巡航方案文件不能超过256KB");
+                const imported = parseCruisePlanFile(JSON.parse(await file.text()), business.sceneId);
+                if (imported.points.some((p) => p.modelId && !data.assets.some((a) => a.id === p.modelId && a.kind === "model")))
+                  throw new Error("方案引用的模型在当前地区不存在");
+                if (imported.points.some((p) => p.bookmarkId && !data.bookmarks.some((b) => b.id === p.bookmarkId)))
+                  throw new Error("方案引用的视角在当前地区不存在");
+                const id = createId();
+                const saved = await update((old) => ({
+                  ...old,
+                  plans: [...old.plans, { ...imported, id, saved: true,
+                    points: imported.points.map((p) => ({ ...p, id: createId() })) }],
+                }));
+                if (!saved) throw new Error("服务端保存失败，请检查当前会话后重试");
+                setSelected(id);
+                setError("");
+                message.success("漫游方案导入成功");
+              } catch (e) {
+                const reason = e instanceof Error ? e.message : "文件格式错误";
+                setError(`导入失败：${reason}`);
+                message.error(`导入失败：${reason}`);
+              }
+              return false;
+            }}
+          >
+            <UiButton disabled={!business.canWrite || running}>导入方案</UiButton>
+          </Upload>
+          </div>
           {!business.canWrite && (
             <p role="status" className="muted">
               {business.error || business.status}
@@ -244,38 +278,43 @@ export function CruisePanel({
           </span>
         </div>
         <div className="panel-body">
-          <h3>历史书签</h3>
-          <div className="bookmark-chips">
-            {data.bookmarks.map((b) => (
-              <UiButton key={b.id} onClick={() => map?.restoreView?.(b.view)}>
-                {b.name}
+          <section className="cruise-bookmark-section">
+            <h3>历史书签</h3>
+            <div className="cruise-bookmark-row">
+              <div className="bookmark-chips">
+                {data.bookmarks.map((b) => (
+                  <UiButton key={b.id} onClick={() => map?.restoreView?.(b.view)}>
+                    {b.name}
+                  </UiButton>
+                ))}
+              </div>
+              <UiButton
+                size="small"
+                onClick={() => {
+                  const view = map?.captureView?.();
+                  if (view)
+                    update((old) => ({
+                      ...old,
+                      bookmarks: [
+                        ...old.bookmarks,
+                        {
+                          id: createId(),
+                          name: `漫游镜头 ${old.bookmarks.length + 1}`,
+                          view,
+                        },
+                      ],
+                    }));
+                }}
+              >
+                保存视角
               </UiButton>
-            ))}
-          </div>
-          <UiButton
-            onClick={() => {
-              const view = map?.captureView?.();
-              if (view)
-                update((old) => ({
-                  ...old,
-                  bookmarks: [
-                    ...old.bookmarks,
-                    {
-                      id: createId(),
-                      name: `漫游镜头 ${old.bookmarks.length + 1}`,
-                      view,
-                    },
-                  ],
-                }));
-            }}
-          >
-            保存当前视角
-          </UiButton>
+            </div>
+          </section>
           {plan ? (
             <>
               <h3>方案设置</h3>
-              <fieldset disabled={running}>
-                <label>
+              <fieldset className="cruise-settings" disabled={running}>
+                <label className="cruise-name-control">
                   漫游方案名称
                   <UiInput
                     maxLength={80}
@@ -285,35 +324,39 @@ export function CruisePanel({
                     }
                   />
                 </label>
-                <label className="cruise-speed-control">
-                  默认速度 (m/s)
-                  <InputNumber
-                    aria-label="默认漫游速度（米/秒）"
-                    min={10}
-                    max={1000}
-                    step={10}
-                    value={plan.speedMps ?? 130}
-                    onChange={(value) => {
-                      if (value !== null)
-                        edit((old) => ({ ...old, speedMps: value }));
-                    }}
-                  />
-                </label>
-                <label className="cruise-speed-control">
-                  线路离地高度 (m)
-                  <InputNumber
-                    aria-label="漫游线路离地高度（米）"
-                    min={0}
-                    max={10000}
-                    step={100}
-                    value={plan.routeHeightM ?? 500}
-                    onChange={(value) => {
-                      if (value !== null)
-                        edit((old) => ({ ...old, routeHeightM: value }));
-                    }}
-                  />
-                </label>
+                <div className="cruise-settings-grid">
+                  <label>
+                    漫游速度 (m/s)
+                    <InputNumber
+                      aria-label="默认漫游速度（米/秒）"
+                      min={10}
+                      max={1000}
+                      step={10}
+                      value={plan.speedMps ?? 130}
+                      onChange={(value) => {
+                        if (value !== null)
+                          edit((old) => ({ ...old, speedMps: value }));
+                      }}
+                    />
+                  </label>
+                  <label>
+                    线路离地高度 (m)
+                    <InputNumber
+                      aria-label="漫游线路离地高度（米）"
+                      min={0}
+                      max={10000}
+                      step={100}
+                      value={plan.routeHeightM ?? 500}
+                      onChange={(value) => {
+                        if (value !== null)
+                          edit((old) => ({ ...old, routeHeightM: value }));
+                      }}
+                    />
+                  </label>
+                </div>
                 <UiButton
+                  size="small"
+                  className="cruise-route-toggle"
                   aria-pressed={routeVisible}
                   onClick={() => setRouteVisible((visible) => !visible)}
                 >
@@ -437,18 +480,37 @@ export function CruisePanel({
                 </div>
                 {point && (
                   <>
-                    <h3>当前点位环绕参数 · {point.name}</h3>
+                    <h3>当前点位视角 · {point.name}</h3>
+                    <div className="cruise-orbit-toggle">
+                      <span>开启环绕</span>
+                      <Switch
+                        aria-label="开启点位环绕"
+                        checked={point.orbitEnabled ?? false}
+                        onChange={(orbitEnabled) =>
+                          edit((old) => ({
+                            ...old,
+                            points: old.points.map((p) =>
+                              p.id === point.id ? { ...p, orbitEnabled } : p,
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
                     <div className="form-grid">
                       {(
                         [
-                          ["radius", "环绕半径(m)"],
                           ["height", "镜头目标高程(m)"],
                           ["pitch", "俯仰角(°)"],
-                          ["duration", "单点环绕时长(秒)"],
-                          ["loops", "循环次数"],
                           ["transition", "转场时长(秒)"],
-                          ["angle", "环绕角度(°)"],
                           ["flightHeight", "转场飞行高度(m)"],
+                          ...(point.orbitEnabled
+                            ? ([
+                                ["radius", "环绕半径(m)"],
+                                ["duration", "单点环绕时长(秒)"],
+                                ["angle", "环绕角度(°)"],
+                                ["loops", "循环次数"],
+                              ] as const)
+                            : []),
                         ] as const
                       ).map(([key, label]) => (
                         <label key={key}>
@@ -495,28 +557,30 @@ export function CruisePanel({
                         <option value="linear">线性转场</option>
                       </UiSelect>
                     </label>
-                    <label>
-                      旋转方向
-                      <UiSelect
-                        value={point.direction}
-                        onChange={(e) =>
-                          edit((old) => ({
-                            ...old,
-                            points: old.points.map((p) =>
-                              p.id === point.id
-                                ? {
-                                    ...p,
-                                    direction: Number(e.target.value) as 1 | -1,
-                                  }
-                                : p,
-                            ),
-                          }))
-                        }
-                      >
-                        <option value={1}>顺时针</option>
-                        <option value={-1}>逆时针</option>
-                      </UiSelect>
-                    </label>
+                    {point.orbitEnabled && (
+                      <label>
+                        旋转方向
+                        <UiSelect
+                          value={point.direction}
+                          onChange={(e) =>
+                            edit((old) => ({
+                              ...old,
+                              points: old.points.map((p) =>
+                                p.id === point.id
+                                  ? {
+                                      ...p,
+                                      direction: Number(e.target.value) as 1 | -1,
+                                    }
+                                  : p,
+                              ),
+                            }))
+                          }
+                        >
+                          <option value={1}>顺时针</option>
+                          <option value={-1}>逆时针</option>
+                        </UiSelect>
+                      </label>
+                    )}
                     <label>
                       关联三维模型
                       <UiSelect
@@ -605,6 +669,17 @@ export function CruisePanel({
                   开始漫游
                 </UiButton>
               </div>
+              <UiButton
+                size="small"
+                disabled={!plan.saved}
+                onClick={() => download(
+                  `${business.sceneId}-漫游方案.json`,
+                  JSON.stringify({ format: "dtv-cruise-plan", version: 1, sceneId: business.sceneId, plan }, null, 2),
+                  "application/json",
+                )}
+              >
+                导出方案
+              </UiButton>
               <Popconfirm
                 title={`确认删除方案“${plan.name}”吗？`}
                 description={`该方案的 ${plan.points.length} 个点位也会一并删除。`}

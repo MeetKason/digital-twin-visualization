@@ -243,6 +243,12 @@ export function DevicePage({ sceneId, map, onMap, business }: { sceneId: string;
   const [videoError, setVideoError] = useState("");
   const demoVideo = business.data.assets.find((asset) => asset.kind === "video");
   useEffect(() => () => { if (videoUrl) URL.revokeObjectURL(videoUrl); }, [videoUrl]);
+  useEffect(
+    () => () => {
+      map?.clearDeviceAlert?.();
+    },
+    [map],
+  );
   const openVideo = async () => {
     if (!demoVideo) return;
     try {
