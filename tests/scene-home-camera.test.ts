@@ -18,8 +18,12 @@ const baseScene = {
 
 describe("flyToSceneHome", () => {
   it("无行政边界时飞到配置中心", async () => {
-    const flyTo = vi.fn();
-    const viewer = { camera: { flyTo } } as unknown as Viewer;
+    const setView = vi.fn();
+    const requestRender = vi.fn();
+    const viewer = {
+      camera: { setView, flyTo: vi.fn() },
+      scene: { requestRender },
+    } as unknown as Viewer;
     await flyToSceneHome({
       viewer,
       scene: { ...baseScene, boundaryUrl: undefined },
@@ -27,6 +31,7 @@ describe("flyToSceneHome", () => {
       isDisposed: () => false,
       hasUserMovedCamera: () => false,
     });
-    expect(flyTo).toHaveBeenCalledTimes(1);
+    expect(setView).toHaveBeenCalledTimes(1);
+    expect(requestRender).toHaveBeenCalledTimes(1);
   });
 });

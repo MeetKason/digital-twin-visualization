@@ -134,6 +134,16 @@ export default function MapView({
         });
         const v = viewer;
         viewerRef.current = v;
+        // Cesium 默认从全球视角起步；先瞬间落到场景中心，避免首屏绕球飞行。
+        v.camera.setView({
+          destination: Cartesian3.fromDegrees(...scene.center, scene.height),
+          orientation: {
+            heading: 0,
+            pitch: CesiumMath.toRadians(-90),
+            roll: 0,
+          },
+        });
+        v.scene.requestRender();
         const skyAtmosphere = v.scene.skyAtmosphere;
         let disposeWeatherEffect: (() => void) | undefined;
         const baseWeatherAppearance = {
