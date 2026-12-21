@@ -312,57 +312,63 @@ export function CruisePanel({
           </section>
           {plan ? (
             <>
-              <h3>方案设置</h3>
               <fieldset className="cruise-settings" disabled={running}>
-                <label className="cruise-name-control">
-                  漫游方案名称
-                  <UiInput
-                    maxLength={80}
-                    value={plan.name}
-                    onChange={(e) =>
-                      edit((p) => ({ ...p, name: e.target.value }))
-                    }
-                  />
-                </label>
-                <div className="cruise-settings-grid">
-                  <label>
-                    漫游速度 (m/s)
-                    <InputNumber
-                      aria-label="默认漫游速度（米/秒）"
-                      min={10}
-                      max={1000}
-                      step={10}
-                      value={plan.speedMps ?? 130}
-                      onChange={(value) => {
-                        if (value !== null)
-                          edit((old) => ({ ...old, speedMps: value }));
-                      }}
+                <section className="cruise-block cruise-block--plan">
+                  <h3>方案设置</h3>
+                  <label className="cruise-name-control">
+                    漫游方案名称
+                    <UiInput
+                      maxLength={80}
+                      value={plan.name}
+                      onChange={(e) =>
+                        edit((p) => ({ ...p, name: e.target.value }))
+                      }
                     />
                   </label>
-                  <label>
-                    线路离地高度 (m)
-                    <InputNumber
-                      aria-label="漫游线路离地高度（米）"
-                      min={0}
-                      max={10000}
-                      step={100}
-                      value={plan.routeHeightM ?? 500}
-                      onChange={(value) => {
-                        if (value !== null)
-                          edit((old) => ({ ...old, routeHeightM: value }));
-                      }}
-                    />
-                  </label>
-                </div>
-                <UiButton
-                  size="small"
-                  className="cruise-route-toggle"
-                  aria-pressed={routeVisible}
-                  onClick={() => setRouteVisible((visible) => !visible)}
-                >
-                  {routeVisible ? "隐藏线路" : "显示线路"}
-                </UiButton>
-                <h3>点位序列</h3>
+                  <div className="cruise-settings-grid">
+                    <label>
+                      漫游速度 (m/s)
+                      <InputNumber
+                        aria-label="默认漫游速度（米/秒）"
+                        min={10}
+                        max={1000}
+                        step={10}
+                        value={plan.speedMps ?? 130}
+                        onChange={(value) => {
+                          if (value !== null)
+                            edit((old) => ({ ...old, speedMps: value }));
+                        }}
+                      />
+                    </label>
+                    <label>
+                      线路离地高度 (m)
+                      <InputNumber
+                        aria-label="漫游线路离地高度（米）"
+                        min={0}
+                        max={10000}
+                        step={100}
+                        value={plan.routeHeightM ?? 500}
+                        onChange={(value) => {
+                          if (value !== null)
+                            edit((old) => ({ ...old, routeHeightM: value }));
+                        }}
+                      />
+                    </label>
+                  </div>
+                </section>
+                <section className="cruise-block cruise-block--sequence">
+                  <div className="cruise-block__header">
+                    <h3>点位序列</h3>
+                    <UiButton
+                      size="small"
+                      className="cruise-route-toggle"
+                      aria-pressed={routeVisible}
+                      onClick={() => setRouteVisible((visible) => !visible)}
+                    >
+                      {routeVisible ? "隐藏线路" : "显示线路"}
+                    </UiButton>
+                  </div>
+                  <div className="cruise-point-grid">
                 {plan.points.map((p, i) => (
                   <div
                     key={p.id}
@@ -390,60 +396,69 @@ export function CruisePanel({
                     }}
                     onDragEnd={() => setDragPointId("")}
                   >
-                    <span className="cruise-drag-handle" aria-hidden="true">⋮⋮</span>
                     <UiButton
+                      className="cruise-point__select"
                       onClick={() => {
                         setPointId(p.id);
                         map?.flyTo(p.lon, p.lat, 10000);
                       }}
                     >
-                      {String(i + 1).padStart(2, "0")} {p.name}
+                      <span className="cruise-point__index">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="cruise-point__name">{p.name}</span>
                     </UiButton>
-                    <UiButton
-                      aria-label={`上移节点${i + 1}`}
-                      disabled={i === 0}
-                      onClick={() =>
-                        edit((old) => ({
-                          ...old,
-                          points: movePoint(old.points, i, i - 1),
-                        }))
-                      }
-                    >
-                      <Icon name="up" size={16} />
-                    </UiButton>
-                    <UiButton
-                      aria-label={`下移节点${i + 1}`}
-                      disabled={i === plan.points.length - 1}
-                      onClick={() =>
-                        edit((old) => ({
-                          ...old,
-                          points: movePoint(old.points, i, i + 1),
-                        }))
-                      }
-                    >
-                      <Icon name="down" size={16} />
-                    </UiButton>
-                    <Popconfirm
-                      title={`确认删除点位“${p.name}”吗？`}
-                      description="删除后需要重新添加才能恢复。"
-                      okText="确认删除"
-                      cancelText="取消"
-                      okButtonProps={{ danger: true }}
-                      placement="topRight"
-                      onConfirm={() =>
-                        edit((old) => ({
-                          ...old,
-                          points: old.points.filter((x) => x.id !== p.id),
-                        }))
-                      }
-                    >
-                      <UiButton aria-label={`删除节点${i + 1}`}>
-                        <Icon name="close" size={16} />
+                    <div className="cruise-point__tools">
+                      <span className="cruise-drag-handle" aria-hidden="true">⋮⋮</span>
+                      <UiButton
+                        size="small"
+                        aria-label={`上移节点${i + 1}`}
+                        disabled={i === 0}
+                        onClick={() =>
+                          edit((old) => ({
+                            ...old,
+                            points: movePoint(old.points, i, i - 1),
+                          }))
+                        }
+                      >
+                        <Icon name="up" size={16} />
                       </UiButton>
-                    </Popconfirm>
+                      <UiButton
+                        size="small"
+                        aria-label={`下移节点${i + 1}`}
+                        disabled={i === plan.points.length - 1}
+                        onClick={() =>
+                          edit((old) => ({
+                            ...old,
+                            points: movePoint(old.points, i, i + 1),
+                          }))
+                        }
+                      >
+                        <Icon name="down" size={16} />
+                      </UiButton>
+                      <Popconfirm
+                        title={`确认删除点位“${p.name}”吗？`}
+                        description="删除后需要重新添加才能恢复。"
+                        okText="确认删除"
+                        cancelText="取消"
+                        okButtonProps={{ danger: true }}
+                        placement="topRight"
+                        onConfirm={() =>
+                          edit((old) => ({
+                            ...old,
+                            points: old.points.filter((x) => x.id !== p.id),
+                          }))
+                        }
+                      >
+                        <UiButton size="small" aria-label={`删除节点${i + 1}`}>
+                          <Icon name="close" size={16} />
+                        </UiButton>
+                      </Popconfirm>
+                    </div>
                   </div>
                 ))}
-                <div className="tool-grid">
+                  </div>
+                  <div className="cruise-point-actions tool-grid">
                   <UiButton
                     className={mapPicking ? "primary" : ""}
                     onClick={() => {
@@ -477,10 +492,14 @@ export function CruisePanel({
                     {mapPicking ? "取消选点" : "地图选点"}
                   </UiButton>
                   <UiButton onClick={() => setPicker(true)}>从站点添加</UiButton>
-                </div>
+                  </div>
+                </section>
                 {point && (
-                  <>
-                    <h3>当前点位视角 · {point.name}</h3>
+                  <section className="cruise-block cruise-block--point">
+                    <h3 className="cruise-block__title">
+                      当前点位视角
+                      <span>{point.name}</span>
+                    </h3>
                     <div className="cruise-orbit-toggle">
                       <span>开启环绕</span>
                       <Switch
@@ -496,44 +515,158 @@ export function CruisePanel({
                         }
                       />
                     </div>
-                    <div className="form-grid">
-                      {(
-                        [
-                          ["height", "镜头目标高程(m)"],
-                          ["pitch", "俯仰角(°)"],
-                          ["transition", "转场时长(秒)"],
-                          ["flightHeight", "转场飞行高度(m)"],
-                          ...(point.orbitEnabled
-                            ? ([
-                                ["radius", "环绕半径(m)"],
-                                ["duration", "单点环绕时长(秒)"],
-                                ["angle", "环绕角度(°)"],
-                                ["loops", "循环次数"],
-                              ] as const)
-                            : []),
-                        ] as const
-                      ).map(([key, label]) => (
-                        <label key={key}>
-                          {label}
-                          <UiInput
-                            type="number"
-                            step={key === "transition" ? ".1" : "1"}
-                            value={point[key] ?? (key === "angle" ? 0 : 3000)}
-                            onChange={(e) =>
+                    <div className="cruise-point-fields">
+                      <div className="form-grid cruise-point-fields__grid">
+                        <label>
+                          镜头目标高程 (m)
+                          <InputNumber
+                            className="cruise-point-input"
+                            value={point.height}
+                            step={1}
+                            onChange={(value) => {
+                              if (value === null) return;
+                              edit((old) => ({
+                                ...old,
+                                points: old.points.map((p) =>
+                                  p.id === point.id ? { ...p, height: value } : p,
+                                ),
+                              }));
+                            }}
+                          />
+                        </label>
+                        <label>
+                          俯仰角 (°)
+                          <InputNumber
+                            className="cruise-point-input"
+                            value={point.pitch}
+                            step={1}
+                            onChange={(value) => {
+                              if (value === null) return;
+                              edit((old) => ({
+                                ...old,
+                                points: old.points.map((p) =>
+                                  p.id === point.id ? { ...p, pitch: value } : p,
+                                ),
+                              }));
+                            }}
+                          />
+                        </label>
+                        <label>
+                          转场时长 (秒)
+                          <InputNumber
+                            className="cruise-point-input"
+                            min={0.1}
+                            step={0.1}
+                            value={point.transition}
+                            onChange={(value) => {
+                              if (value === null) return;
                               edit((old) => ({
                                 ...old,
                                 points: old.points.map((p) =>
                                   p.id === point.id
-                                    ? { ...p, [key]: Number(e.target.value) }
+                                    ? { ...p, transition: value }
                                     : p,
                                 ),
-                              }))
-                            }
+                              }));
+                            }}
                           />
                         </label>
-                      ))}
+                        <label>
+                          转场飞行高度 (m)
+                          <InputNumber
+                            className="cruise-point-input"
+                            min={0}
+                            step={100}
+                            value={point.flightHeight ?? 3000}
+                            onChange={(value) => {
+                              if (value === null) return;
+                              edit((old) => ({
+                                ...old,
+                                points: old.points.map((p) =>
+                                  p.id === point.id
+                                    ? { ...p, flightHeight: value }
+                                    : p,
+                                ),
+                              }));
+                            }}
+                          />
+                        </label>
+                      </div>
+                      {point.orbitEnabled && (
+                        <div className="form-grid cruise-point-fields__grid cruise-point-fields__orbit">
+                          <label>
+                            环绕半径 (m)
+                            <InputNumber
+                              className="cruise-point-input"
+                              min={1}
+                              value={point.radius}
+                              onChange={(value) => {
+                                if (value === null) return;
+                                edit((old) => ({
+                                  ...old,
+                                  points: old.points.map((p) =>
+                                    p.id === point.id ? { ...p, radius: value } : p,
+                                  ),
+                                }));
+                              }}
+                            />
+                          </label>
+                          <label>
+                            环绕时长 (秒)
+                            <InputNumber
+                              className="cruise-point-input"
+                              min={0.1}
+                              step={0.1}
+                              value={point.duration}
+                              onChange={(value) => {
+                                if (value === null) return;
+                                edit((old) => ({
+                                  ...old,
+                                  points: old.points.map((p) =>
+                                    p.id === point.id ? { ...p, duration: value } : p,
+                                  ),
+                                }));
+                              }}
+                            />
+                          </label>
+                          <label>
+                            环绕角度 (°)
+                            <InputNumber
+                              className="cruise-point-input"
+                              value={point.angle ?? 0}
+                              onChange={(value) => {
+                                if (value === null) return;
+                                edit((old) => ({
+                                  ...old,
+                                  points: old.points.map((p) =>
+                                    p.id === point.id ? { ...p, angle: value } : p,
+                                  ),
+                                }));
+                              }}
+                            />
+                          </label>
+                          <label>
+                            循环次数
+                            <InputNumber
+                              className="cruise-point-input"
+                              min={1}
+                              step={1}
+                              value={point.loops}
+                              onChange={(value) => {
+                                if (value === null) return;
+                                edit((old) => ({
+                                  ...old,
+                                  points: old.points.map((p) =>
+                                    p.id === point.id ? { ...p, loops: value } : p,
+                                  ),
+                                }));
+                              }}
+                            />
+                          </label>
+                        </div>
+                      )}
                     </div>
-                    <label>
+                    <label className="cruise-point-select">
                       飞行曲线
                       <UiSelect
                         value={point.curve ?? "smooth"}
@@ -558,7 +691,7 @@ export function CruisePanel({
                       </UiSelect>
                     </label>
                     {point.orbitEnabled && (
-                      <label>
+                      <label className="cruise-point-select">
                         旋转方向
                         <UiSelect
                           value={point.direction}
@@ -581,7 +714,7 @@ export function CruisePanel({
                         </UiSelect>
                       </label>
                     )}
-                    <label>
+                    <label className="cruise-point-select">
                       关联三维模型
                       <UiSelect
                         value={point.modelId ?? ""}
@@ -606,7 +739,7 @@ export function CruisePanel({
                           ))}
                       </UiSelect>
                     </label>
-                    <label>
+                    <label className="cruise-point-select">
                       关联保存视角
                       <UiSelect
                         value={point.bookmarkId ?? ""}
@@ -632,7 +765,7 @@ export function CruisePanel({
                         ))}
                       </UiSelect>
                     </label>
-                  </>
+                  </section>
                 )}
               </fieldset>
               <div className="tool-grid">

@@ -34,9 +34,17 @@ export function Login({
     <ConfigProvider locale={zhCN}>
     <main className="login-page">
       <div className="login-background" aria-hidden="true">
-        <img className="earth" src="/design/eb0d0.png" alt="" />
-        <img className="atmosphere" src="/design/04b64.png" alt="" />
-        <img className="clouds" src="/design/79f6c.png" alt="" />
+        <div className="login-background__glow" />
+        <picture>
+          <source srcSet="/design/login-earth.webp" type="image/webp" />
+          <img
+            className="login-earth"
+            src="/design/eb0d0.png"
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+          />
+        </picture>
       </div>
       <section className="login-card">
         <h1>数字孪生可视化系统</h1>

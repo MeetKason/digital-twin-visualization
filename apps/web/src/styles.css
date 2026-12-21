@@ -92,55 +92,57 @@ button.primary {
   height: 100vh;
   overflow: hidden;
   position: relative;
-  background: #3987bc;
+  background: radial-gradient(circle at 28% 58%, #5eb0e0 0%, #2f7fb8 42%, #1a5f8f 100%);
 }
 .login-background {
   position: absolute;
   inset: 0;
   overflow: hidden;
-}
-.login-background img {
-  position: absolute;
-  max-width: none;
   pointer-events: none;
 }
-.login-background .earth {
-  width: 131.77vw;
-  height: 131.76vh;
-  left: 50%;
-  top: 58%;
-  object-fit: cover;
-  transform: translate(-50%, -50%) scaleX(-1);
+.login-background picture,
+.login-background .login-earth {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.login-background .atmosphere {
-  width: 153.125vw;
-  height: 181.48vh;
-  left: 50%;
-  top: -41.48vh;
-  transform: translateX(-50%);
-  object-fit: cover;
+.login-earth {
+  position: absolute;
+  inset: 0;
+  width: min(92vw, 1180px);
+  height: auto;
+  max-height: 96vh;
+  left: clamp(4%, 12vw, 14%);
+  top: 50%;
+  object-fit: contain;
+  object-position: center;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 24px 48px #0e355866);
 }
-.login-background .clouds {
-  width: 104.16vw;
-  height: 157.04vh;
-  left: 50%;
-  top: 47.13%;
-  transform: translate(-50%, -50%);
-  object-fit: cover;
+.login-background__glow {
+  position: absolute;
+  left: 8%;
+  top: 18%;
+  width: 46vw;
+  max-width: 720px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #a8dcff55 0%, transparent 68%);
 }
 .login-card {
   position: absolute;
-  right: 6.25%;
+  right: clamp(24px, 7vw, 120px);
   top: 50%;
   transform: translateY(-50%);
-  width: 416px;
-  background: rgba(247, 249, 249, 0.9);
-  padding: 36px 40px 24px;
-  border-radius: 8px;
+  width: min(416px, calc(100vw - 48px));
+  background: #f7f9f9f2;
+  padding: 32px 36px 22px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  box-shadow: 0 8px 32px #133c6312;
+  box-shadow: 0 18px 48px #123b5c2e;
+  border: 1px solid #ffffffcc;
 }
 .login-card h1 {
   font-size: 24px;
@@ -1354,7 +1356,7 @@ h3 {
   position: absolute;
   right: 12px;
   top: 8px;
-  width: 328px;
+  width: 372px;
   bottom: calc(var(--scene-timeline-height, 112px) + 30px);
   display: flex;
   flex-direction: column;
@@ -1390,24 +1392,51 @@ h3 {
   flex: 0 0 auto;
 }
 .cruise-settings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.cruise-settings > .cruise-name-control,
-.cruise-settings > .cruise-settings-grid,
-.cruise-settings > .cruise-route-toggle {
-  grid-column: 1 / -1;
+.cruise-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e2e9f1;
+  border-radius: 6px;
+  background: #fbfcfe;
+}
+.cruise-block__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cruise-block__header h3,
+.cruise-block > h3 {
+  margin: 0;
+}
+.cruise-block__title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.cruise-block__title span {
+  color: #587089;
+  font-size: 11px;
+  font-weight: 400;
 }
 .cruise-editor .cruise-settings label {
   min-width: 0;
-  gap: 3px;
-  margin: 0;
-  font-size: 11px;
+  gap: 4px;
+  margin: 0 0 8px;
+  font-size: 12px;
 }
 .cruise-settings-grid {
   display: grid;
@@ -1416,9 +1445,6 @@ h3 {
 }
 .cruise-settings .ant-input-number {
   width: 100%;
-}
-.cruise-settings .cruise-route-toggle {
-  justify-self: start;
 }
 .cruise-orbit-toggle {
   display: flex;
@@ -1433,16 +1459,35 @@ h3 {
   background: #f7f9fc;
   font-size: 11px;
 }
-.cruise-editor .form-grid {
-  gap: 4px 8px;
+.cruise-point-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-.cruise-editor .form-grid label {
-  gap: 3px;
-  margin-bottom: 4px;
-  font-size: 11px;
+.cruise-point-actions {
+  margin-top: 2px;
 }
-.cruise-editor .form-grid input {
-  height: 30px;
+.cruise-point-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cruise-point-fields__grid {
+  gap: 8px 10px;
+}
+.cruise-point-fields__orbit {
+  padding-top: 6px;
+  border-top: 1px dashed #dbe3ec;
+}
+.cruise-point-fields label,
+.cruise-point-select {
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.cruise-point-input,
+.cruise-point-fields .ant-input-number {
+  width: 100%;
 }
 .catalog-card {
   width: 100%;
@@ -1460,37 +1505,68 @@ h3 {
 }
 .cruise-point {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   border: 1px solid #dbe3ec;
-  border-radius: 4px;
-  margin-bottom: 6px;
-  padding: 4px;
-  gap: 2px;
+  border-radius: 6px;
+  padding: 8px;
+  gap: 8px;
   cursor: grab;
+  background: #fff;
+  min-width: 0;
 }
 .cruise-point.dragging {
   opacity: 0.5;
 }
-.cruise-drag-handle {
-  color: #7f91a7;
-  font-size: 17px;
-  line-height: 1;
-  cursor: grab;
+.cruise-point__select {
+  width: 100%;
+  min-width: 0;
+  height: auto !important;
+  padding: 8px 10px !important;
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid #dbe3ec;
+  background: #f7f9fc;
+  border-radius: 4px;
 }
-.cruise-point button {
-  padding: 3px;
-  font-size: 10px;
+.cruise-point__index {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: #6e8298;
+  font-variant-numeric: tabular-nums;
 }
-.cruise-point > button:nth-child(2) {
+.cruise-point__name {
   flex: 1;
   min-width: 0;
-  text-align: left;
-  border: 0;
-  background: transparent;
   font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cruise-point__tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.cruise-drag-handle {
+  color: #7f91a7;
+  font-size: 15px;
+  line-height: 1;
+  cursor: grab;
+  margin-right: auto;
+  padding-left: 2px;
 }
 .cruise-point.active {
-  background: #d3e6ff;
+  border-color: #78b4ef;
+  box-shadow: inset 0 0 0 1px #78b4ef;
+  background: #eef6ff;
+}
+.cruise-point.active .cruise-point__select {
+  border-color: #78b4ef;
+  background: #e3f1ff;
 }
 .cruise-playback {
   position: absolute;
