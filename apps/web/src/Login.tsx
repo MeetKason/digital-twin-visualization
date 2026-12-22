@@ -34,17 +34,9 @@ export function Login({
     <ConfigProvider locale={zhCN}>
     <main className="login-page">
       <div className="login-background" aria-hidden="true">
-        <div className="login-background__glow" />
-        <picture>
-          <source srcSet="/design/login-earth.webp" type="image/webp" />
-          <img
-            className="login-earth"
-            src="/design/eb0d0.png"
-            alt=""
-            decoding="async"
-            fetchPriority="high"
-          />
-        </picture>
+        <video className="login-earth" autoPlay muted loop playsInline preload="auto" aria-hidden="true">
+          <source src="/design/login-background.mp4" type="video/mp4" />
+        </video>
       </div>
       <section className="login-card">
         <h1>数字孪生可视化系统</h1>

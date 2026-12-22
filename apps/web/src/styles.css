@@ -100,7 +100,6 @@ button.primary {
   overflow: hidden;
   pointer-events: none;
 }
-.login-background picture,
 .login-background .login-earth {
   display: block;
   width: 100%;
