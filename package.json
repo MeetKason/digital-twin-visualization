@@ -26,7 +26,8 @@
     "format": "prettier --write apps packages tests scenarios *.ts *.js *.json",
     "smoke:built": "node scripts/smoke-built.mjs",
     "check:offline-map": "node scripts/check-offline-map.mjs",
-    "test:postgres": "tsx scripts/verify-postgres.ts"
+    "test:postgres": "tsx scripts/verify-postgres.ts",
+    "tenant:migrate": "node scripts/tenant-migration.mjs"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",

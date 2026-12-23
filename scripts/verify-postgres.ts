@@ -1,9 +1,9 @@
 import { TenantLicensing } from "../apps/core-api/src/platform/licensing";
 import { LicensePayloadSchema, licenseCanonical } from "../packages/contracts/src/licensing";
 import { spawn } from "node:child_process";
-import { randomBytes, randomUUID, generateKeyPairSync, sign } from "node:crypto";
+import { randomBytes, randomUUID, generateKeyPairSync, sign, createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtemp, readFile, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Pool } from "pg";
@@ -268,8 +268,65 @@ try {
     join(exportDir, manifest.scenarioDocuments[0].path), "utf8",
   )));
   assert.equal(exportedPack.scene.id, "chengdu");
+
+  // 租户迁移端到端：A含业务/配置/受控附件，B隔离，目标已有C且保持不变。
+  const migrationRoot = await mkdtemp(join(tmpdir(), "dtv-tenant-migration-"));
+  const sourceFiles = join(migrationRoot, "source-files");
+  const targetFiles = join(migrationRoot, "target-files");
+  const sourceTenant = "tenant-a", targetTenant = "tenant-target";
+  const sceneId = "xian", targetScene = "taiyuan";
+  const scopePath = (root: string, tenant: string, scene: string) =>
+    join(root, createHash("sha256").update(JSON.stringify([tenant, scene])).digest("hex"));
+  const modelId = `srv_${randomUUID()}`;
+  const modelBytes = Buffer.from(JSON.stringify({ asset: { version: "2.0" }, scenes: [{ nodes: [] }], scene: 0 }));
+  const modelDir = join(scopePath(sourceFiles, sourceTenant, sceneId), modelId);
+  await mkdir(modelDir, { recursive: true });
+  await writeFile(join(modelDir, "content"), modelBytes);
+  await writeFile(join(modelDir, "meta.json"), JSON.stringify({ id: modelId, name: "model.gltf", size: modelBytes.length, type: "model/gltf+json" }));
+  const sourceBusiness = {
+    version: 1, users: [],
+    stations: [{ id: "station-a", name: "A站", type: "气象站", lon: 108, lat: 34, elevationM: 400 }],
+    assets: [{ id: "asset-a", name: "模型A", kind: "model", blobId: modelId, fileName: "model.gltf", size: modelBytes.length }],
+    bookmarks: [{ id: "bookmark-a", name: "A视角", view: { lon: 108, lat: 34, height: 1000, heading: 0, pitch: -1, roll: 0 } }],
+    plans: [{ id: "plan-a", name: "A路线", saved: true, points: [{ id: "point-a", name: "节点A", lon: 108, lat: 34, height: 500 }] }],
+    stationTypes: [{ id: "type-a", name: "类型A", fields: [] }], importReports: [],
+  };
+  await pool.query("INSERT INTO scene_business(tenant_id,scene_id,revision,data) VALUES($1,$2,3,$3::jsonb)", [sourceTenant, sceneId, JSON.stringify(sourceBusiness)]);
+  await pool.query("INSERT INTO platform_configuration(tenant_id,config_key,revision,data) VALUES($1,$2,4,$3::jsonb)", [sourceTenant, `scenario:${sceneId}`, JSON.stringify({ draft: null, published: { formatVersion: 1, coreApi: 1, scene: { id: sceneId } }, history: [] })]);
+  const cBusiness = { version: 1, users: [], stations: [{ id: "station-c", name: "C站", type: "气象站", lon: 117, lat: 39, elevationM: 0 }], assets: [], bookmarks: [], plans: [], stationTypes: [], importReports: [] };
+  await repo.saveBusiness(targetTenant, targetScene, 0, cBusiness, "operator-c");
+  await pool.query("INSERT INTO platform_configuration(tenant_id,config_key,revision,data) VALUES($1,$2,8,$3::jsonb)", [targetTenant, `scenario:${targetScene}`, JSON.stringify({ draft: null, published: null, history: [] })]);
+  const migrationBundle = join(migrationRoot, "bundle");
+  const dbUrl = new URL(`postgres://dtv@127.0.0.1:${port}/dtv`);
+  dbUrl.password = String(pool.options.password);
+  const runMigration = (verb: string, tenantId: string, flags: string[] = []) => {
+    try {
+      return execFileSync(process.execPath, ["scripts/tenant-migration.mjs", verb, "--tenant", tenantId, "--database-url", dbUrl.toString(), "--files", verb === "export" ? sourceFiles : targetFiles, ...flags], { cwd: process.cwd(), stdio: "pipe" }).toString();
+    } catch (error) {
+      if (verb === "inspect" && error && typeof error === "object" && "status" in error && error.status === 3)
+        return String(error.stdout);
+      throw error;
+    }
+  };
+  runMigration("export", sourceTenant, ["--out", migrationBundle]);
+  const inspect = JSON.parse(runMigration("inspect", targetTenant, ["--in", migrationBundle]));
+  assert.equal(inspect.canImport, true);
+  runMigration("import", targetTenant, ["--in", migrationBundle]);
+  const migrated = await repo.readBusiness(targetTenant, sceneId);
+  assert.equal(migrated?.revision, 3);
+  assert.deepEqual((migrated?.data as typeof sourceBusiness).stations.map((station) => station.id), ["station-a"]);
+  assert.equal((migrated?.data as typeof sourceBusiness).plans[0].points[0].id, "point-a");
+  assert.equal((await readFile(join(scopePath(targetFiles, targetTenant, sceneId), modelId, "content"))).equals(modelBytes), true);
+  const preservedC = await repo.readBusiness(targetTenant, targetScene);
+  assert.equal(preservedC?.revision, 1);
+  assert.equal((preservedC?.data as typeof cBusiness).stations[0].id, "station-c");
+  const conflict = JSON.parse(runMigration("inspect", targetTenant, ["--in", migrationBundle]));
+  assert.equal(conflict.canImport, false);
+  assert.equal(conflict.scenes[0].conflict, true);
+  await rm(migrationRoot, { recursive: true, force: true });
+
   console.log(
-    "PostgreSQL 16 verification passed: migration, concurrent CAS, normalized entity reads/writes, two-person publication approval/activation/rollback, tenant isolation, signed tenant license import/revocation across instances, audit, session restore/revocation.",
+    "PostgreSQL 16 verification passed, including tenant migration A/B to a target containing C, attachment hashes, entity reads, and duplicate conflict rejection.",
   );
 } finally {
   await pool?.end();

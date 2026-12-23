@@ -84,3 +84,19 @@ DATABASE_URL="postgres://..." npm run export:tenant-delivery -- --tenant custome
 导出默认选择已发布配置，通过与管理页相同的场景包契约校验后写出可直接导入的 JSON。清单使用相对路径，复制目录后仍可使用。未发布场景会跳过并记录原因，需要迁移未发布草稿时显式添加 `--draft`。输出目录必须为空，每次交付请使用新目录，防止混入其他客户的旧文件。该命令依赖构建机已安装项目 Node 开发依赖。
 
 场景配置包不包含站点与附件。整库恢复会覆盖目标数据库和文件卷，仅适用于完整环境恢复。向已有多租户环境追加客户，需等待独立的单租户业务迁移功能。
+
+## 单租户业务迁移（PostgreSQL）
+
+迁移包包含指定租户的场景配置、业务 JSON（站点、类型、批次报告、路线、书签、模型引用）和服务器附件。账号、许可证及入库观测不包含在包内。源端先创建一个新的空目录并导出：
+
+```bash
+npm run tenant:migrate -- export --tenant source-a --database-url "$DATABASE_URL" --files /srv/dtv/platform-files --out /srv/transfer/source-a
+```
+
+将目录安全传到目标主机后，先用目标数据库和文件卷检查冲突及 SHA-256：
+
+```bash
+npm run tenant:migrate -- inspect --tenant target-a --database-url "$DATABASE_URL" --files /srv/dtv/platform-files --in /srv/transfer/source-a
+```
+
+预检显示 `canImport: true` 后执行导入。已有地区业务、同名场景配置或附件目录会拒绝覆盖。目标租户应先由管理员完成账号、许可证和场景授权配置。迁移前须对目标数据库与文件卷成套备份。
