@@ -303,7 +303,7 @@ export function validatePlan(plan: {
       if (!Number.isFinite(value)) throw new Error(`${key} 无效`);
     }
     if (
-      p.duration < 1 ||
+      p.duration < (p.orbitEnabled ? 0.1 : 0) ||
       p.duration > 600 ||
       p.transition < 0.1 ||
       p.transition > 120 ||
@@ -350,7 +350,7 @@ const pointSchema = z.object({
   lon: z.number().min(-180).max(180),
   lat: z.number().min(-90).max(90),
   height: z.number(),
-  duration: z.number().min(0.1).max(86400),
+  duration: z.number().min(0).max(86400),
   transition: z.number().min(0.1).max(86400),
   orbitEnabled: z.boolean().optional(),
   direction: z.union([z.literal(1), z.literal(-1)]),
@@ -363,6 +363,14 @@ const pointSchema = z.object({
   flightHeight: z.number().min(0).max(100000).optional(),
   curve: z.enum(["smooth", "linear"]).optional(),
   view: viewSchema.optional(),
+}).superRefine((point, context) => {
+  if (point.orbitEnabled && point.duration < 0.1) {
+    context.addIssue({
+      code: "custom",
+      path: ["duration"],
+      message: "开启环绕时长至少为0.1秒",
+    });
+  }
 });
 const businessSchema = z.object({
   version: z.literal(1),

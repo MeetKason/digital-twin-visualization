@@ -115,6 +115,8 @@ describe("点位与方案", () => {
     }] };
     const file = { format: "dtv-cruise-plan", version: 1, sceneId: "xian", plan };
     expect(parseCruisePlanFile(file, "xian").points[0].name).toBe("节点");
+    expect(parseCruisePlanFile({ ...file, plan: { ...plan, points: [{ ...plan.points[0], duration: 0, orbitEnabled: false }] } }, "xian").points[0].duration).toBe(0);
+    expect(() => parseCruisePlanFile({ ...file, plan: { ...plan, points: [{ ...plan.points[0], duration: 0, orbitEnabled: true }] } }, "xian")).toThrow("开启环绕时长至少为0.1秒");
     expect(() => parseCruisePlanFile(file, "taiyuan")).toThrow("地区");
     expect(() => parseCruisePlanFile({ ...file, plan: { ...plan, points: [{ ...plan.points[0], lon: 999 }] } }, "xian")).toThrow();
     expect(() => parseCruisePlanFile({ ...file, plan: { ...plan, points: [{ ...plan.points[0], loops: 1.5 }] } }, "xian")).toThrow();
