@@ -76,12 +76,10 @@ export function WeatherPage({
     return () => ctrl.abort();
   }, [topic, sceneId, time, times, windowSize, refresh]);
   useEffect(() => {
-    if (!runtime || topic === FLOW_TOPIC) return;
-    const layer = topic === 2 ? "temperature" : "rainfall";
-    void runtime.toggle(layer, true);
-    return () => {
-      void runtime.toggle(layer, false);
-    };
+    if (!runtime) return;
+    // 专题地图用局部风险示意表达，不叠加覆盖全西安的降水/气温栅格面。
+    void runtime.toggle("rainfall", false);
+    void runtime.toggle("temperature", false);
   }, [runtime, topic]);
   useEffect(() => {
     map?.showFlowDemo?.(topic === FLOW_TOPIC);
