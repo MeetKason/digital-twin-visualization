@@ -34,7 +34,7 @@ export function Login({
     <ConfigProvider locale={zhCN}>
     <main className="login-page">
       <div className="login-background" aria-hidden="true">
-        <video className="login-earth" autoPlay muted loop playsInline preload="auto" aria-hidden="true">
+        <video className="login-earth" poster="/design/login-earth.webp" autoPlay muted loop playsInline preload="auto" aria-hidden="true">
           <source src="/design/login-background.mp4" type="video/mp4" />
         </video>
       </div>
@@ -60,6 +60,9 @@ export function Login({
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
           disabled={busy}
+          onPressEnter={() => {
+            if (username && password && !busy) void submit();
+          }}
         />
         <UiButton
           className="primary login-submit"

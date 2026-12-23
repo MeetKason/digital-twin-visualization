@@ -161,7 +161,7 @@ export async function createMapLayer({
           } else if (descriptor.rendererType === "station") {
             const visibleStations = stations.filter((s) =>
               id === "stations"
-                ? s.type === "国家有人站"
+                ? true
                 : s.type === descriptor.name,
             );
             await Promise.all(

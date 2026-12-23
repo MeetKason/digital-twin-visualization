@@ -191,8 +191,8 @@ export interface CruiseProgress {
 export interface CruiseController {
   pause(): void;
   resume(): void;
-  /** 跳转到指定巡航节点，并从该节点的环绕阶段继续播放。 */
-  seek(index: number): void;
+  /** 跳转到连续路径进度；整数落在节点起点，小数落在节点阶段内部。 */
+  seek(position: number): void;
   stop(): void;
 }
 export interface MapFacade {

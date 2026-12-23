@@ -9,7 +9,7 @@ const empty = (): BusinessData => ({
   plans: [],
   users: [],
 });
-export function useBusiness(sceneId: string) {
+export function useBusiness(sceneId: string, readOnly = false) {
   const [data, setData] = useState<BusinessData>(empty),
     [error, setError] = useState(""),
     [status, setStatus] = useState("正在加载服务端资料"),
@@ -164,7 +164,7 @@ export function useBusiness(sceneId: string) {
     legacy,
     migrateLocal,
     sceneId,
-    canWrite: ref.current !== null && !blocked.current,
+    canWrite: !readOnly && ref.current !== null && !blocked.current,
   };
 }
 export type Business = ReturnType<typeof useBusiness>;

@@ -99,6 +99,7 @@ button.primary {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  background: #317fb4 url("/design/login-earth.webp") center / cover no-repeat;
 }
 .login-background .login-earth {
   display: block;
@@ -116,6 +117,11 @@ button.primary {
   object-fit: cover;
   object-position: center;
   transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-background .login-earth {
+    display: none;
+  }
 }
 .login-background__glow {
   position: absolute;

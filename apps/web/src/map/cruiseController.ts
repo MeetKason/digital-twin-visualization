@@ -41,6 +41,13 @@ export function cruiseSeekPhase(point: CruisePoint): CruisePhase {
   return point.orbitEnabled ? "orbit" : "transition";
 }
 
+/** Slider positions preserve progress inside the selected node's active phase. */
+export function cruiseSeekPosition(value: number, pointCount: number) {
+  const bounded = Math.max(0, Math.min(Math.max(0, pointCount - 1), value));
+  const index = Math.floor(bounded);
+  return { index, fraction: bounded - index };
+}
+
 export interface MapCruiseOptions {
   viewer: Viewer;
   points: CruisePoint[];
@@ -222,9 +229,12 @@ export function createMapCruiseController({
     },
     seek(nextIndex) {
       if (stopped || !Number.isFinite(nextIndex)) return;
-      index = Math.max(0, Math.min(points.length - 1, Math.round(nextIndex)));
+      const position = cruiseSeekPosition(nextIndex, points.length);
+      index = position.index;
       phase = cruiseSeekPhase(points[index]);
-      elapsed = 0;
+      elapsed =
+        position.fraction *
+        cruiseSegmentDuration(phase, points[index], transitionDuration(index));
       focusPoint(points[index]);
       report(paused ? "paused" : "playing");
     },

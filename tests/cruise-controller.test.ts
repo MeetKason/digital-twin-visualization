@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CruisePoint } from "@dtv/contracts";
 import {
   cruiseSeekPhase,
+  cruiseSeekPosition,
   cruiseSegmentDuration,
   cruiseTransitionDuration,
 } from "../apps/web/src/map/cruiseController";
@@ -42,5 +43,12 @@ describe("cruiseController helpers", () => {
       "transition",
     );
     expect(cruiseSeekPhase(basePoint({ orbitEnabled: true }))).toBe("orbit");
+  });
+
+  it("保留拖动到的节点内进度，并限制在路径边界", () => {
+    expect(cruiseSeekPosition(1.35, 4).index).toBe(1);
+    expect(cruiseSeekPosition(1.35, 4).fraction).toBeCloseTo(0.35);
+    expect(cruiseSeekPosition(-3, 4)).toEqual({ index: 0, fraction: 0 });
+    expect(cruiseSeekPosition(99, 4)).toEqual({ index: 3, fraction: 0 });
   });
 });

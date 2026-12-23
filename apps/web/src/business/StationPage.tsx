@@ -223,7 +223,17 @@ export function StationPage({
               onClick={() =>
                 download(
                   "站点导入模板.csv",
-                  "\uFEFF站点编码,名称,经度,纬度,高程,类型\nDEMO-001,示例站,108.94,34.34,400,国家有人站\n",
+                  "\uFEFF" + stationCsvHeaders(typeDefinitions).map(csvCell).join(",") + "\n" +
+                    data.stations.map((station) =>
+                      stationCsvHeaders(typeDefinitions).map((header) => {
+                        const fixed = ["站点编码", "名称", "经度", "纬度", "高程", "类型"];
+                        const index = fixed.indexOf(header);
+                        if (index >= 0)
+                          return csvCell([station.id, station.name, station.lon, station.lat, station.elevationM, station.type][index]);
+                        const field = typeDefinitions.flatMap((definition) => definition.fields).find((item) => item.name === header);
+                        return csvCell(field ? station.attributes?.[field.key] : "");
+                      }).join(","),
+                    ).join("\n"),
                 )
               }
             >
@@ -617,6 +627,9 @@ export function StationPage({
       )}
     </section>
   );
+}
+function stationCsvHeaders(definitions: StationTypeDefinition[]) {
+  return ["站点编码", "名称", "经度", "纬度", "高程", "类型", ...new Set(definitions.flatMap((definition) => definition.fields.map((field) => field.name)))];
 }
 function StationFields({
   value,

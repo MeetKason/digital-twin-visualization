@@ -137,7 +137,7 @@ export function CruisePanel({
       pitch: -20,
       modelId,
       bookmarkId,
-      angle: 0,
+      angle: 360,
       flightHeight: 3000,
       curve: "smooth",
     };
@@ -578,6 +578,7 @@ export function CruisePanel({
                           <InputNumber
                             className="cruise-point-input"
                             min={0}
+                            max={100000}
                             step={100}
                             value={point.flightHeight ?? 3000}
                             onChange={(value) => {
@@ -601,6 +602,7 @@ export function CruisePanel({
                             <InputNumber
                               className="cruise-point-input"
                               min={1}
+                              max={20000000}
                               value={point.radius}
                               onChange={(value) => {
                                 if (value === null) return;
@@ -635,7 +637,9 @@ export function CruisePanel({
                             环绕角度 (°)
                             <InputNumber
                               className="cruise-point-input"
-                              value={point.angle ?? 0}
+                              min={-360}
+                              max={360}
+                              value={point.angle ?? 360}
                               onChange={(value) => {
                                 if (value === null) return;
                                 edit((old) => ({
@@ -652,6 +656,7 @@ export function CruisePanel({
                             <InputNumber
                               className="cruise-point-input"
                               min={1}
+                              max={100}
                               step={1}
                               value={point.loops}
                               onChange={(value) => {
@@ -848,7 +853,7 @@ export function CruisePanel({
         <strong>{plan?.name ?? "路径漫游"}</strong>
         <span>
           {progress
-            ? `${progress.state === "playing" ? "自动漫游进行中" : progress.state === "paused" ? "已暂停" : progress.state === "complete" ? "漫游完成" : "已停止"} · 节点 ${progress.index + 1}/${plan?.points.length ?? 0} · ${progress.phase === "transition" ? "转场" : "环绕"}`
+            ? `${progress.state === "playing" ? "自动漫游进行中" : progress.state === "paused" ? "已暂停" : progress.state === "complete" ? "漫游完成" : "已停止"} · 节点 ${progress.index + 1}/${plan?.points.length ?? 0} · ${progress.phase === "transition" ? "转场" : "环绕"} ${Math.round(progress.fraction * 100)}%`
             : "保存方案后开始漫游"}
         </span>
         <UiButton
@@ -890,7 +895,7 @@ export function CruisePanel({
         </UiButton>
         <Slider
           className="cruise-progress-slider"
-          aria-label="巡航节点进度"
+          aria-label="漫游进度，可拖动到节点内阶段"
           min={0}
           max={Math.max(0, (plan?.points.length ?? 1) - 1)}
           step={0.01}

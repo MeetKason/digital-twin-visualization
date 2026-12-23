@@ -350,17 +350,17 @@ const pointSchema = z.object({
   lon: z.number().min(-180).max(180),
   lat: z.number().min(-90).max(90),
   height: z.number(),
-  duration: z.number(),
-  transition: z.number(),
+  duration: z.number().min(0.1).max(86400),
+  transition: z.number().min(0.1).max(86400),
   orbitEnabled: z.boolean().optional(),
   direction: z.union([z.literal(1), z.literal(-1)]),
-  loops: z.number(),
-  radius: z.number(),
+  loops: z.number().int().min(1).max(100),
+  radius: z.number().min(1).max(20000000),
   pitch: z.number(),
   modelId: z.string().optional(),
   bookmarkId: z.string().optional(),
-  angle: z.number().optional(),
-  flightHeight: z.number().optional(),
+  angle: z.number().min(-360).max(360).optional(),
+  flightHeight: z.number().min(0).max(100000).optional(),
   curve: z.enum(["smooth", "linear"]).optional(),
   view: viewSchema.optional(),
 });
@@ -433,6 +433,27 @@ export function parseBusinessData(raw: unknown, sceneId: string): BusinessData {
   };
   unique(value.stations, "站点");
   unique(value.plans, "方案");
+  if (value.stationTypes) {
+    unique(value.stationTypes, "站点类型");
+    if (new Set(value.stationTypes.map((item) => item.name)).size !== value.stationTypes.length)
+      throw new Error("站点类型名称重复");
+    for (const definition of value.stationTypes) {
+      if (new Set(definition.fields.map((field) => field.key)).size !== definition.fields.length ||
+          new Set(definition.fields.map((field) => field.name)).size !== definition.fields.length)
+        throw new Error(`类型「${definition.name}」的扩展字段键和名称必须唯一`);
+    }
+    const definitions = new Map(value.stationTypes.map((item) => [item.name, item]));
+    for (const station of value.stations) {
+      const definition = definitions.get(station.type);
+      if (!definition) throw new Error(`站点「${station.name}」引用了不存在的类型「${station.type}」`);
+      const allowedKeys = new Set(definition.fields.map((field) => field.key));
+      for (const key of Object.keys(station.attributes ?? {}))
+        if (!allowedKeys.has(key)) throw new Error(`站点「${station.name}」包含未定义扩展字段「${key}」`);
+      for (const field of definition.fields)
+        if (field.required && !station.attributes?.[field.key]?.trim())
+          throw new Error(`站点「${station.name}」的必填字段「${field.name}」不能为空`);
+    }
+  }
   unique(value.assets, "模型/附件");
   unique(value.bookmarks, "视角");
   unique(value.users, "用户");

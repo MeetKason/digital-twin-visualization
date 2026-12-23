@@ -234,6 +234,7 @@ export default function Workbench({ onExit }: { onExit: () => void }) {
             key={`${scene.id}:${authorizationRevision}`}
             scene={scene}
             modules={modules}
+            readOnly={profile?.role === "viewer"}
             onSceneApplied={sceneApplied}
           />
         ) : scenesLoaded ? (
@@ -260,10 +261,12 @@ export default function Workbench({ onExit }: { onExit: () => void }) {
 function WorkArea({
   scene,
   modules,
+  readOnly,
   onSceneApplied,
 }: {
   scene: SceneConfig;
   modules: ProductModule[];
+  readOnly: boolean;
   onSceneApplied: () => Promise<void>;
 }) {
   const [layers, setLayers] = useState<LayerDescriptor[]>([]),
@@ -295,7 +298,7 @@ function WorkArea({
       setFrames((previous) => ({ ...previous, [id]: frame })),
     [],
   );
-  const business = useBusiness(scene.id);
+  const business = useBusiness(scene.id, readOnly);
   const managedStations = useMemo(
     () => (business.data.stations.length ? business.data.stations : stations),
     [business.data.stations, stations],

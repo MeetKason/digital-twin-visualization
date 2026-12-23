@@ -1281,3 +1281,28 @@ test("气象专题缺测明确提示，刷新后读取补回的数据", async ({
   await expect(page.locator(".topic-table")).toContainText("有效时次 1/1");
   await expect(page.locator(".weather-table .ant-table-tbody tr[data-row-key]").first()).not.toContainText("暂无观测");
 });
+
+test("登录密码框按回车提交账号登录", async ({ page }) => {
+  let submitted: { username?: string } | undefined;
+  await page.route("**/api/auth/login", async (route) => {
+    submitted = route.request().postDataJSON() as { username?: string };
+    await route.fulfill({ json: { user: { id: "keyboard-user", tenantId: "t", role: "admin", scenes: ["xian"], kind: "account" } } });
+  });
+  await page.route("**/api/auth/session", async (route) => {
+    await route.fulfill({ json: { user: { id: "keyboard-user", tenantId: "t", role: "admin", scenes: ["xian"], kind: "account" }, demoEnabled: false } });
+  });
+  await page.goto("/");
+  await expect(page.locator(".login-earth")).toHaveAttribute("poster", "/design/login-earth.webp");
+  expect((await page.request.get("/design/login-earth.webp")).ok()).toBeTruthy();
+  await page.getByLabel("账号").fill("keyboard-user");
+  await page.getByLabel("密码").fill("example-password");
+  await page.getByLabel("密码").press("Enter");
+  await expect.poll(() => submitted?.username).toBe("keyboard-user");
+});
+
+test("登录页在减少动态效果时显示静态地球封面", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".login-earth")).toBeHidden();
+  await expect(page.locator(".login-background")).toHaveCSS("background-image", /login-earth\.webp/);
+});

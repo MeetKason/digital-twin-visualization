@@ -73,6 +73,9 @@ export default function MapView({
   const pluginFrame = useRef(resolvePluginFrame);
   pluginFrame.current = resolvePluginFrame;
   const previousLayerIds = useRef(new Set(layers.map((layer) => layer.id)));
+  const previousTime = useRef(time);
+  const previousDataRevision = useRef(dataRevision);
+  const previousStationSignature = useRef(stations.map((station) => station.id).join("\0"));
   const frameCallback = useRef(onFrame);
   frameCallback.current = onFrame;
   const latestStations = useRef(stations),
@@ -545,15 +548,23 @@ export default function MapView({
     const runtime = runtimeRef.current;
     if (!runtime) return;
     const nextIds = new Set(layers.map((layer) => layer.id));
-    for (const id of previousLayerIds.current)
-      if (!nextIds.has(id)) void runtime.toggle(id, false);
+    const added = [...nextIds].filter((id) => !previousLayerIds.current.has(id));
+    const removed = [...previousLayerIds.current].filter((id) => !nextIds.has(id));
+    for (const id of removed) void runtime.toggle(id, false);
+    const timeChanged = previousTime.current !== time;
+    const dataChanged = previousDataRevision.current !== dataRevision;
+    const stationSignature = stations.map((station) => station.id).join("\0");
+    const stationsChanged = previousStationSignature.current !== stationSignature;
     previousLayerIds.current = nextIds;
-    for (const l of layers)
-      if (
-        l.id !== "boundary" &&
-        ["on", "loading", "error"].includes(runtime.snapshot(l.id).status)
-      )
-        void runtime.toggle(l.id, true);
+    previousTime.current = time;
+    previousDataRevision.current = dataRevision;
+    previousStationSignature.current = stationSignature;
+    for (const layer of layers) {
+      if (layer.id === "boundary" || !["on", "loading", "error"].includes(runtime.snapshot(layer.id).status)) continue;
+      const stationLayer = layer.id === "stations" || layer.rendererType === "station";
+      if (added.includes(layer.id) || (stationLayer && stationsChanged) || (timeChanged && layer.id !== "stations") || (dataChanged && layer.id !== "stations"))
+        void runtime.toggle(layer.id, true);
+    }
   }, [time, stations, layers, dataRevision]);
   return (
     <>

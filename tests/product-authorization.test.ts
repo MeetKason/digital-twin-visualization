@@ -195,10 +195,9 @@ test("授权关闭隐藏集合且普通保存保留原文，伪造修改拒绝�
     }), "operator");
     const mapOnly = await p.business(admin, "xian");
     const typesAttack = structuredClone(mapOnly);
-    typesAttack.data.stationTypes = [
-      ...(mapOnly.data.stationTypes ?? []),
-      { id: "forged-type", name: "未授权类型", fields: [] },
-    ];
+    typesAttack.data.stationTypes = (mapOnly.data.stationTypes ?? []).map((item, index) =>
+      index === 0 ? { ...item, fields: [...item.fields, { key: "forged_field", name: "伪造字段", required: false }] } : item,
+    );
     await expect(p.save(admin, "xian", typesAttack)).rejects.toThrow("未授权");
     const reportsAttack = structuredClone(mapOnly);
     reportsAttack.data.importReports = [{

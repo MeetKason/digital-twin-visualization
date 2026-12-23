@@ -933,6 +933,31 @@ export class Platform {
       envelope.data.owner.tenantId !== user.tenantId
     )
       throw new ForbiddenException("会话身份已变化，请重新加载资料");
+    const old = await this.businessRaw(user, scene);
+    const visible = await this.visibleBusiness(user, old.data);
+    const grant = await this.licensing.status(
+      user.tenantId,
+      user.kind === "demo",
+    );
+    // Decide authorization from the raw candidate before semantic validation.
+    // Otherwise an unauthorized malformed field change could be reported as a
+    // validation error and bypass the consistent module-denial behavior.
+    if (envelope.data.data && typeof envelope.data.data === "object") {
+      const candidate = envelope.data.data as Record<string, unknown>;
+      for (const [field, module] of [
+        ["stations", "stations"],
+        ["stationTypes", "stations"],
+        ["importReports", "stations"],
+        ["assets", "files"],
+        ["plans", "roam"],
+        ["bookmarks", "roam"],
+      ] as const) {
+        if (!grant.modules.includes(module) &&
+            JSON.stringify(candidate[field] ?? (field === "stations" || field === "assets" || field === "plans" || field === "bookmarks" ? [] : undefined)) !==
+            JSON.stringify((visible as unknown as Record<string, unknown>)[field] ?? (field === "stations" || field === "assets" || field === "plans" || field === "bookmarks" ? [] : undefined)))
+          throw new ForbiddenException("不能修改未授权模块资料");
+      }
+    }
     let data: BusinessData;
     try {
       data = parseBusinessData(envelope.data.data, scene);
@@ -941,12 +966,6 @@ export class Platform {
         "业务资料校验失败，检查字段、地区和数量限制",
       );
     }
-    const old = await this.businessRaw(user, scene);
-    const visible = await this.visibleBusiness(user, old.data);
-    const grant = await this.licensing.status(
-      user.tenantId,
-      user.kind === "demo",
-    );
     for (const [field, module] of [
       ["stations", "stations"],
         ["stationTypes", "stations"],
