@@ -1,3 +1,4 @@
+import { loadBoundaryResource } from "./boundaryResource";
 import { useEffect, useState } from "react";
 import type { SceneConfig, Station } from "@dtv/contracts";
 import { parseAdministrativeBoundary } from "./administrativeBoundary";
@@ -30,11 +31,7 @@ export function MapLoadingPreview({
       return;
     }
     const controller = new AbortController();
-    void fetch(scene.boundaryUrl, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("行政边界读取失败");
-        return response.json();
-      })
+    void loadBoundaryResource(scene.boundaryUrl, controller.signal)
       .then((data) => {
         const rings = parseAdministrativeBoundary(data).map((ring) => {
           const coordinates: Array<[number, number]> = [];

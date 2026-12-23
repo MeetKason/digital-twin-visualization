@@ -1,3 +1,4 @@
+import { loadBoundaryResource } from "../boundaryResource";
 import {
   Cartesian2,
   Cartesian3,
@@ -80,10 +81,8 @@ export async function createMapLayer({
   const values = frame?.observations ?? [];
           if (id === "boundary") {
             if (scene.boundaryUrl) {
-              const response = await fetch(scene.boundaryUrl, { signal });
-              if (!response.ok) throw new Error("行政边界数据加载失败");
               const boundaries = parseAdministrativeBoundary(
-                await response.json(),
+                await loadBoundaryResource(scene.boundaryUrl, signal),
               );
               if (signal.aborted || isDisposed()) throw new Error("加载已取消");
               for (const boundary of boundaries) {

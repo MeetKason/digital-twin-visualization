@@ -79,4 +79,8 @@ npm run export:tenant-delivery -- --tenant customer-a --out /absolute/path/custo
 DATABASE_URL="postgres://..." npm run export:tenant-delivery -- --tenant customer-a --out /absolute/path/customer-a-delivery
 ```
 
-产物包含 `scenario-packs/<sceneId>.json` 与 `DELIVERY_MANIFEST.json`。目标机完成离线安装并登录平台管理员后，在「系统管理 → 场景包」导入 JSON、校验并发布。站点、漫游、模型、视频、PDF 与入库观测仍需通过 `scripts/backup.sh` / `scripts/restore.sh` 成套迁移数据库与 `platform-files` 卷，不能仅靠场景 JSON 替代。
+产物包含 `scenario-packs/<sceneId>.json` 与 `DELIVERY_MANIFEST.json`。目标机完成离线安装并登录平台管理员后，在「系统管理 → 场景包」导入 JSON、校验并发布。站点、漫游、模型、视频、PDF 与入库观测不包含在场景 JSON 中。整机恢复可使用 `scripts/backup.sh` / `scripts/restore.sh` 成套恢复数据库与 `platform-files` 卷，目标环境原数据将被覆盖。
+
+导出默认选择已发布配置，通过与管理页相同的场景包契约校验后写出可直接导入的 JSON。清单使用相对路径，复制目录后仍可使用。未发布场景会跳过并记录原因，需要迁移未发布草稿时显式添加 `--draft`。输出目录必须为空，每次交付请使用新目录，防止混入其他客户的旧文件。该命令依赖构建机已安装项目 Node 开发依赖。
+
+场景配置包不包含站点与附件。整库恢复会覆盖目标数据库和文件卷，仅适用于完整环境恢复。向已有多租户环境追加客户，需等待独立的单租户业务迁移功能。

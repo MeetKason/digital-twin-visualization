@@ -1,4 +1,11 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function openModelManager(page: Page) {
+  await page.locator(".side-navigation").getByRole("button", { name: "系统管理", exact: true }).click();
+  await page.getByRole("menuitem", { name: "模型管理", exact: true }).click();
+  await page.getByRole("button", { name: "打开模型管理", exact: true }).click();
+}
+
 test("系统管理目录仅显示地区与账号交集中的子菜单", async ({ page }) => {
   await page.route("**/api/scenes", async (route) => {
     const response = await route.fetch();
@@ -436,11 +443,7 @@ test("服务器模型上传、跨浏览器预览、引用保护与场景隔离",
   await page.goto("/");
   await page.getByRole("button", { name: "进入演示系统" }).click();
   await expect(page.locator("canvas").first()).toBeVisible({ timeout: 60000 });
-  await page
-    .locator(".side-navigation")
-    .getByRole("button", { name: "点位管理" })
-    .click();
-  await page.getByRole("button", { name: "上传/绑定", exact: true }).click();
+  await openModelManager(page);
   const modal = page.getByRole("dialog", { name: "管理/上传模型" });
   await modal.getByLabel("模型名称", { exact: true }).fill("验收模型");
   await modal.locator('input[type="file"]').first().setInputFiles({
@@ -464,11 +467,7 @@ test("服务器模型上传、跨浏览器预览、引用保护与场景隔离",
     await otherContext.addCookies(await page.context().cookies());
     const other = await otherContext.newPage();
     await other.goto("http://127.0.0.1:5173/");
-    await other
-      .locator(".side-navigation")
-      .getByRole("button", { name: "点位管理" })
-      .click();
-    await other.getByRole("button", { name: "上传/绑定", exact: true }).click();
+    await openModelManager(other);
     const sharedModal = other.getByRole("dialog", { name: "管理/上传模型" });
     const response = other.waitForResponse(
       (r) => r.url().includes("/files/srv_") && r.request().method() === "GET",
@@ -486,10 +485,14 @@ test("服务器模型上传、跨浏览器预览、引用保护与场景隔离",
   await modal.locator(".asset-row").filter({ hasText: "验收模型" }).getByRole("button", { name: "地图预览", exact: true }).click();
   await expect(modal.locator(".model-preview-canvas canvas")).toBeVisible();
   await modal.screenshot({ path: "test-results/menu-model.png" });
-  await modal.locator(".asset-row").filter({ hasText: "验收模型" }).getByRole("button", { name: "绑定", exact: true }).click();
+  await modal.getByRole("button", { name: "关闭管理/上传模型" }).click();
+  await page.locator(".side-navigation").getByRole("button", { name: "点位管理", exact: true }).click();
+  await page.getByRole("combobox", { name: "站点模型" }).click();
+  await page.locator(".ant-select-dropdown:visible").getByText("验收模型", { exact: true }).click();
   await page.getByRole("button", { name: "保存修改", exact: true }).click();
+  await expect(page.getByText("服务端已保存", { exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/menu-station.png" });
-  await page.getByRole("button", { name: "上传/绑定", exact: true }).click();
+  await openModelManager(page);
   await modal.locator(".asset-row").filter({ hasText: "验收模型" }).getByRole("button", { name: "删除", exact: true }).click();
   await expect(
     modal.getByText("模型已被站点或方案引用，不能删除"),
@@ -497,11 +500,7 @@ test("服务器模型上传、跨浏览器预览、引用保护与场景隔离",
   await modal.getByRole("button", { name: "关闭管理/上传模型" }).click();
   await page.getByRole("combobox", { name: "地区场景" }).click();
   await page.locator(".ant-select-dropdown:visible").getByText("太原市场景", { exact: true }).click();
-  await page
-    .locator(".side-navigation")
-    .getByRole("button", { name: "点位管理" })
-    .click();
-  await page.getByRole("button", { name: "上传/绑定", exact: true }).click();
+  await openModelManager(page);
   await expect(modal.getByText("验收模型", { exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -518,11 +517,7 @@ test("开发文件服务不得暴露服务端私有存储", async ({ request }) 
 test("文件保存失败清理、删除重试与旧浏览器文件迁移", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "进入演示系统" }).click();
-  await page
-    .locator(".side-navigation")
-    .getByRole("button", { name: "点位管理" })
-    .click();
-  await page.getByRole("button", { name: "上传/绑定", exact: true }).click();
+  await openModelManager(page);
   const modal = page.getByRole("dialog", { name: "管理/上传模型" });
   const model = JSON.stringify({
     asset: { version: "2.0" },
@@ -618,11 +613,7 @@ test("文件保存失败清理、删除重试与旧浏览器文件迁移", async
     ).status(),
   ).toBe(200);
   await page.reload();
-  await page
-    .locator(".side-navigation")
-    .getByRole("button", { name: "点位管理" })
-    .click();
-  await page.getByRole("button", { name: "上传/绑定", exact: true }).click();
+  await openModelManager(page);
   await modal.getByRole("button", { name: "迁移到服务器" }).click();
   await expect(modal.getByText(/legacy.gltf · 服务器文件/)).toBeVisible();
   await expect(page.getByText("服务端已保存", { exact: true })).toBeVisible();
@@ -939,7 +930,9 @@ test("新演示租户预置两条多点路线和三个视角，保存后刷新�
   expect(state.data.bookmarks).toHaveLength(3);
   expect(state.data.plans.every((plan: { points: unknown[] }) => plan.points.length === 3)).toBe(true);
   await page.locator(".side-navigation").getByRole("button", { name: "路径漫游" }).click();
-  await page.getByRole("button", { name: /Mock · 西安站点巡检/ }).click();
+  await page.locator(".cruise-library").getByRole("button", {
+    name: new RegExp(state.data.plans[0].name),
+  }).click();
   await expect(page.locator(".cruise-point")).toHaveCount(3);
   await page.getByRole("button", { name: "保存方案", exact: true }).click();
   await expect(page.getByText("服务端已保存", { exact: true })).toBeVisible();
@@ -1030,6 +1023,9 @@ test("高程请求随快速切换场景取消，重建地图后仅保留一个�
 });
 
 test("场景包保存不生效，发布后应用菜单图层主题布局，历史恢复不覆盖在线版本", async ({ page, browser }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+
   test.setTimeout(90000);
   await page.goto("/");
   await page.getByRole("button", { name: "进入演示系统" }).click();
@@ -1092,6 +1088,7 @@ test("场景包保存不生效，发布后应用菜单图层主题布局，历�
   await expect(page.locator("header h1")).toContainText(originalScene.name);
   await expect(page.locator(".side-navigation").getByRole("button", { name: "设备监控" })).toBeVisible();
   expect(await (await page.request.get("/api/scenes/xian/business")).json()).toEqual(originalBusiness);
+  expect(pageErrors).toEqual([]);
 });
 
 test("场景包导入校验失败保留当前表单，合法文件仅进入未保存草稿", async ({ page }) => {
@@ -1260,4 +1257,27 @@ test("地图加载运行时分块并在启用气温图层后加载气象渲染�
       { timeout: 15000 },
     )
     .toBe(true);
+});
+
+test("气象专题缺测明确提示，刷新后读取补回的数据", async ({ page }) => {
+  let missing = true;
+  await page.route("**/api/layers/rainfall/data?*", async (route) => {
+    if (missing) {
+      await route.fulfill({ status: 503, json: { message: "测试时次暂缺" } });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "进入演示系统" }).click();
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.locator(".side-navigation").getByRole("button", { name: "气象专题" }).click();
+  await expect(page.getByText("当前时次缺测", { exact: false })).toBeVisible();
+  await expect(page.locator(".weather-table .ant-table-tbody tr[data-row-key]")).toHaveCount(6);
+  await expect(page.locator(".weather-table .ant-table-tbody tr[data-row-key]").first()).toContainText("暂无观测");
+  missing = false;
+  await page.getByRole("button", { name: "刷新数据", exact: true }).click();
+  await expect(page.getByText("当前时次缺测", { exact: false })).toHaveCount(0);
+  await expect(page.locator(".topic-table")).toContainText("有效时次 1/1");
+  await expect(page.locator(".weather-table .ant-table-tbody tr[data-row-key]").first()).not.toContainText("暂无观测");
 });

@@ -891,6 +891,8 @@ export class Platform {
       );
       for (const [field, module] of [
         ["stations", "stations"],
+        ["stationTypes", "stations"],
+        ["importReports", "stations"],
         ["assets", "files"],
         ["plans", "roam"],
         ["bookmarks", "roam"],
@@ -947,6 +949,8 @@ export class Platform {
     );
     for (const [field, module] of [
       ["stations", "stations"],
+        ["stationTypes", "stations"],
+        ["importReports", "stations"],
       ["assets", "files"],
       ["plans", "roam"],
       ["bookmarks", "roam"],

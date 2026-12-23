@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Pool } from "pg";
 import assert from "node:assert/strict";
+import { ScenarioPackSchema } from "../packages/contracts/src/scenario";
+import chengdu from "../scenarios/chengdu.json";
 import { PostgresRepository } from "../apps/core-api/src/platform/repository";
 import { AuthService, hashPassword } from "../apps/core-api/src/platform/auth";
 import { PostgresIngestionStore } from "../packages/ingestion/src/postgres";
@@ -233,13 +235,15 @@ try {
     [
       JSON.stringify({
         draft: null,
-        published: { formatVersion: 1, coreApi: 1 },
+        published: { formatVersion: 1, coreApi: 1, scene: chengdu },
         history: [],
       }),
     ],
   );
   const exportDir = await mkdtemp(join(tmpdir(), "dtv-export-pg-"));
-  const connectionString = `postgres://dtv:$password@127.0.0.1:${port}/dtv`;
+  const connection = new URL(`postgres://dtv@127.0.0.1:${port}/dtv`);
+  connection.password = String(pool.options.password);
+  const connectionString = connection.toString();
   execFileSync(
     process.execPath,
     [
@@ -259,6 +263,11 @@ try {
   assert.equal(manifest.source.mode, "postgresql");
   assert.equal(manifest.scenarioDocuments.length, 1);
   assert.equal(manifest.scenarioDocuments[0].sceneId, "chengdu");
+  assert.equal(manifest.scenarioDocuments[0].path, "scenario-packs/chengdu.json");
+  const exportedPack = ScenarioPackSchema.parse(JSON.parse(await readFile(
+    join(exportDir, manifest.scenarioDocuments[0].path), "utf8",
+  )));
+  assert.equal(exportedPack.scene.id, "chengdu");
   console.log(
     "PostgreSQL 16 verification passed: migration, concurrent CAS, normalized entity reads/writes, two-person publication approval/activation/rollback, tenant isolation, signed tenant license import/revocation across instances, audit, session restore/revocation.",
   );

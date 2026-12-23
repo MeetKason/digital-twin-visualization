@@ -1,3 +1,4 @@
+import { loadBoundaryResource } from "../boundaryResource";
 import {
   Cartesian3,
   Math as CesiumMath,
@@ -45,9 +46,7 @@ export async function flyToSceneHome({
     return;
   }
   try {
-    const response = await fetch(scene.boundaryUrl, { signal });
-    if (!response.ok) throw new Error("场景边界读取失败");
-    const boundaries = parseAdministrativeBoundary(await response.json());
+    const boundaries = parseAdministrativeBoundary(await loadBoundaryResource(scene.boundaryUrl, signal));
     const coordinates = boundaries.flatMap((boundary) => boundary.coordinates);
     let west = 180,
       east = -180,

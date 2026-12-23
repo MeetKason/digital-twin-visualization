@@ -190,7 +190,25 @@ test("授权关闭隐藏集合且普通保存保留原文，伪造修改拒绝�
     attack.data.bookmarks = initial.data.bookmarks;
     await expect(p.save(admin, "xian", attack)).rejects.toThrow("未授权");
     const licensing = new TenantLicensing(repo, issuer.roots, true);
-    await licensing.import("alpha", 1, issuer.issue(), "operator");
+    await licensing.import("alpha", 1, issuer.issue({
+      modules: ["map"], datasets: ["stations", "surface-hourly"], regions: ["xian"],
+    }), "operator");
+    const mapOnly = await p.business(admin, "xian");
+    const typesAttack = structuredClone(mapOnly);
+    typesAttack.data.stationTypes = [
+      ...(mapOnly.data.stationTypes ?? []),
+      { id: "forged-type", name: "未授权类型", fields: [] },
+    ];
+    await expect(p.save(admin, "xian", typesAttack)).rejects.toThrow("未授权");
+    const reportsAttack = structuredClone(mapOnly);
+    reportsAttack.data.importReports = [{
+      id: "forged-report", createdAt: new Date().toISOString(), fileName: "forged.csv",
+      imported: 0, skipped: 0, errors: [],
+    }] as typeof mapOnly.data.importReports;
+    await expect(p.save(admin, "xian", reportsAttack)).rejects.toThrow("未授权");
+    mapOnly.data.bookmarks = [];
+    await p.save(admin, "xian", mapOnly);
+    await licensing.import("alpha", 2, issuer.issue(), "operator");
     const connector = new ConfiguredSceneConnector(
       undefined,
       (id, tenant) => p!.scenarios.active(tenant, id),
@@ -209,7 +227,7 @@ test("授权关闭隐藏集合且普通保存保留原文，伪造修改拒绝�
       },
       "operator",
     );
-    await licensing.revoke("alpha", 2, "operator");
+    await licensing.revoke("alpha", 3, "operator");
     await new QueueWorker(p.ingestion, connector).tick();
     expect(await p.ingestion.times("alpha", "xian")).toEqual([]);
   } finally {

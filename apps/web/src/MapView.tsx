@@ -1,3 +1,4 @@
+import { loadBoundaryResource } from "./boundaryResource";
 import { createFlowDemo } from "./flowDemo";
 import { createWeatherPostProcess } from "./weatherPostProcess";
 import { UiButton } from "./ui/controls";
@@ -155,6 +156,8 @@ export default function MapView({
           atmosphereBrightness: skyAtmosphere?.brightnessShift,
         };
         const clearWeather = () => {
+          // 场景发布会重建 Viewer，旧工作区的清理回调可能随后才运行。
+          if (v.isDestroyed()) return;
           disposeWeatherEffect?.();
           disposeWeatherEffect = undefined;
           // 切换天气时还原场景大气参数，避免多个效果叠加。
@@ -232,11 +235,7 @@ export default function MapView({
         let boundaryPolygonsPromise: Promise<ReturnType<typeof parseAdministrativePolygons>> | undefined;
         const loadBoundaryPolygons = async () => {
           if (!scene.boundaryUrl) return null;
-          boundaryPolygonsPromise ??= fetch(scene.boundaryUrl, { signal: lifecycle.signal })
-            .then((response) => {
-              if (!response.ok) throw new Error("行政边界数据加载失败");
-              return response.json();
-            })
+          boundaryPolygonsPromise ??= loadBoundaryResource(scene.boundaryUrl, lifecycle.signal)
             .then(parseAdministrativePolygons);
           return boundaryPolygonsPromise;
         };

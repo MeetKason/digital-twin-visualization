@@ -1,11 +1,12 @@
 import { UiButton, UiCard } from "../ui/controls";
 import { Alert, Menu, Select, Table, Tag, type TableColumnsType } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { deriveMockWeatherWarning, type DataFrame, type MockWeatherTopic } from "@dtv/contracts";
 import type { MapFacade, LayerRuntime } from "@dtv/sdk";
 import type { Station } from "@dtv/contracts";
 import { beijingTime } from "../time";
 import { api } from "../api";
+import { currentWeatherFrame } from "./weatherFrame";
 import type { Business } from "./useBusiness";
 const topics = ["暴雨洪涝", "强对流", "低温雨雪冰冻", "山洪地质灾害", "流场可视化"];
 const topicDescriptions = [
@@ -40,7 +41,7 @@ export function WeatherPage({
     [loading, setLoading] = useState(false),
     [scope, setScope] = useState<"city" | "focus">("city"),
     [windowSize, setWindowSize] = useState<1 | 3 | 6>(1);
-  const frameCache = useRef(new Map<string, DataFrame>());
+  const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     // 专题只读取当前场景和时次；请求取消可防止切换页面后旧结果覆盖新状态。
     const ctrl = new AbortController();
@@ -57,28 +58,22 @@ export function WeatherPage({
       .slice(-windowSize);
     if (!analysisTimes.includes(time)) analysisTimes.push(time);
     const product = topic === 2 ? "temperature" : "rainfall";
-    // 相邻时次复用已读的确定性 Mock 帧；时间轴拖动时只请求新增时次。
-    void Promise.allSettled(analysisTimes.map((candidate) => {
-      const cacheKey = `${sceneId}:${product}:${candidate}`;
-      const cached = frameCache.current.get(cacheKey);
-      if (cached) return Promise.resolve(cached);
-      return api.data(product, sceneId, candidate, ctrl.signal).then((next) => {
-        frameCache.current.set(cacheKey, next);
-        return next;
-      });
-    }))
+    // 每次读取实际数据，补数与来源变化不能复用旧缓存。
+    void Promise.allSettled(analysisTimes.map((candidate) =>
+      api.data(product, sceneId, candidate, ctrl.signal),
+    ))
       .then((results) => {
         if (ctrl.signal.aborted) return;
-        const available = analysisTimes
-          .map((candidate) => frameCache.current.get(`${sceneId}:${product}:${candidate}`))
-          .filter((candidate): candidate is DataFrame => !!candidate);
+        const available = results.flatMap((result) =>
+          result.status === "fulfilled" ? [result.value] : [],
+        );
         setFrames(available);
         const failed = results.find((result) => result.status === "rejected");
         if (failed?.status === "rejected") setError((failed.reason as Error).message);
       })
       .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
     return () => ctrl.abort();
-  }, [topic, sceneId, time, times, windowSize]);
+  }, [topic, sceneId, time, times, windowSize, refresh]);
   useEffect(() => {
     if (!runtime || topic === FLOW_TOPIC) return;
     const layer = topic === 2 ? "temperature" : "rainfall";
@@ -92,7 +87,7 @@ export function WeatherPage({
     return () => map?.showFlowDemo?.(false);
   }, [map, topic]);
   // 将观测按站点编码关联，再由共享 Mock 规则生成带来源标签的提示。
-  const latestFrame = frames.at(-1);
+  const latestFrame = currentWeatherFrame(frames, time);
   const rows = business.data.stations.map((station) => {
     const observation = latestFrame?.observations.find((item) => item.stationId === station.id);
     const warnings = frames
@@ -195,7 +190,7 @@ export function WeatherPage({
                 aria-label="分析范围"
                 value={scope}
                 options={[
-                  { value: "city", label: "西安市全域" },
+                  { value: "city", label: "当前地区全域" },
                   { value: "focus", label: "重点站点" },
                 ]}
                 onChange={(value) => setScope(value)}
@@ -240,7 +235,7 @@ export function WeatherPage({
       <div className="topic-map-heading panel">
         {topic === FLOW_TOPIC
           ? `流场可视化 · 示意白膜绕流 · ${beijingTime(time)}`
-          : `${topics[topic]} · ${scope === "city" ? "西安市全域" : "重点站点"} · ${windowSize === 1 ? "当前时次" : `近 ${windowSize} 个时次`} · ${beijingTime(time)}`}{" "}
+          : `${topics[topic]} · ${scope === "city" ? "当前地区全域" : "重点站点"} · ${windowSize === 1 ? "当前时次" : `近 ${windowSize} 个时次`} · ${beijingTime(time)}`}{" "}
         <span className="tag">Mock</span>
       </div>
       <UiCard className="topic-metrics panel" bordered styles={{ body: { padding: 0 } }}>
@@ -287,6 +282,17 @@ export function WeatherPage({
           />
         )}
         {error && topic !== FLOW_TOPIC && <Alert className="weather-data-alert" type="warning" showIcon message={`专题观测读取失败：${error}`} />}
+        {topic !== FLOW_TOPIC && (
+          <div>
+            <UiButton disabled={loading || !time} onClick={() => setRefresh((value) => value + 1)}>
+              刷新数据
+            </UiButton>
+            <span role="status">
+              {" "}有效时次 {frames.length}/{Math.min(windowSize, times.filter((candidate) => Date.parse(candidate) <= Date.parse(time)).length) || (time ? 1 : 0)}
+              {!loading && time && !latestFrame ? " · 当前时次缺测" : ""}
+            </span>
+          </div>
+        )}
         {topic !== FLOW_TOPIC && <Table
           className="weather-table"
           loading={loading}

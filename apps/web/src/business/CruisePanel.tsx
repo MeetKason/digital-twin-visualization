@@ -185,19 +185,21 @@ export function CruisePanel({
               cancelSelection();
               controller.current?.stop();
               const id = createId();
-              const saved = await update((old) => ({
+              const pendingSave = update((old) => ({
                 ...old,
                 plans: [
                   ...old.plans,
                   { id, name: "新建漫游方案", points: [], saved: false, speedMps: 130, routeHeightM: 500 },
                 ],
               }));
+              // update 已同步加入新方案，立即切换编辑对象，避免保存期间仍编辑上一方案。
+              setSelected(id);
+              setProgress(null);
+              const saved = await pendingSave;
               if (!saved) {
                 setError(business.error || "新建方案未保存，请检查服务端资料状态后重试");
                 return;
               }
-              setSelected(id);
-              setProgress(null);
               setError("");
             }}
           >
