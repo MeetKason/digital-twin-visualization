@@ -30,6 +30,7 @@ import type {
   Station,
   LayerDescriptor,
   DataFrame,
+  MockWeatherTopic,
 } from "@dtv/contracts";
 import { LayerRuntime, type LayerHandle, type MapFacade } from "@dtv/sdk";
 import { runtimeConfig } from "./api";
@@ -43,8 +44,11 @@ import {
 } from "./map/mapOverlays";
 import { flyToSceneHome } from "./map/sceneHomeCamera";
 import { attachViewerBasemapAndTerrain } from "./map/viewerBasemapTerrain";
+import { buildWeatherDemoPlan } from "./weatherScenario";
+import { createWeatherScenarioOverlay } from "./map/weatherScenarioOverlay";
 interface Props {
   scene: SceneConfig;
+  activeMenu: string;
   stations: Station[];
   layers: LayerDescriptor[];
   time: string;
@@ -61,6 +65,7 @@ interface Props {
 
 export default function MapView({
   scene,
+  activeMenu,
   stations,
   layers,
   time,
@@ -76,6 +81,7 @@ export default function MapView({
   const previousTime = useRef(time);
   const previousDataRevision = useRef(dataRevision);
   const previousStationSignature = useRef(stations.map((station) => station.id).join("\0"));
+  const previousMenu = useRef(activeMenu);
   const frameCallback = useRef(onFrame);
   frameCallback.current = onFrame;
   const latestStations = useRef(stations),
@@ -89,6 +95,22 @@ export default function MapView({
   const [error, setError] = useState("");
   const [moving, setMoving] = useState(false);
   const [cameraRevision, setCameraRevision] = useState(0);
+  useEffect(() => {
+    if (previousMenu.current === activeMenu) return;
+    previousMenu.current = activeMenu;
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+    viewer.camera.cancelFlight();
+    viewer.camera.setView({
+      destination: Cartesian3.fromDegrees(...scene.center, scene.height),
+      orientation: {
+        heading: 0,
+        pitch: CesiumMath.toRadians(-90),
+        roll: 0,
+      },
+    });
+    viewer.scene.requestRender();
+  }, [activeMenu, scene.center, scene.height]);
   currentTime.current = time;
   // 地图引擎只在地图组件挂载时加载；场景切换和卸载必须销毁 Viewer 与图层资源。
   useEffect(() => {
@@ -100,6 +122,7 @@ export default function MapView({
     let runtime: LayerRuntime | undefined;
     let handler: ScreenSpaceEventHandler | undefined;
     let stopWeather: (() => void) | undefined;
+    let disposeWeatherScenario: (() => void) | undefined;
     let drawing: {
       kind: "distance" | "area";
       points: Coordinate[];
@@ -286,6 +309,27 @@ export default function MapView({
         const deviceAlert = createDeviceAlertController(v);
         const map: MapFacade = {
           setEnvironment: setWeather,
+          showWeatherDemo: (topic: MockWeatherTopic | null, validTime = "") => {
+            disposeWeatherScenario?.();
+            disposeWeatherScenario = undefined;
+            setWeather("none");
+            if (!topic || disposed || v.isDestroyed()) return;
+            const plan = buildWeatherDemoPlan(topic, scene.center);
+            const dataSource = new CustomDataSource(`weather-demo-${topic}`);
+            void v.dataSources.add(dataSource);
+            const parsedTime = Date.parse(validTime);
+            const disposeOverlay = createWeatherScenarioOverlay(
+              dataSource.entities,
+              v.scene,
+              plan,
+              Number.isFinite(parsedTime) ? parsedTime % 3000 : 0,
+            );
+            disposeWeatherScenario = () => {
+              disposeOverlay();
+              if (!v.isDestroyed()) v.dataSources.remove(dataSource, true);
+            };
+            setWeather(plan.effect);
+          },
           showDeviceAlert: (device) => deviceAlert.show(device),
           clearDeviceAlert: () => deviceAlert.clear(),
           showCruisePath: (points, routeHeightM = 500) =>
@@ -536,6 +580,7 @@ export default function MapView({
       removeCameraListeners.forEach((remove) => remove());
       stopCruise?.();
       stopWeather?.();
+      disposeWeatherScenario?.();
       stopFlowDemo?.();
       runtime?.dispose();
       runtimeRef.current = null;
@@ -574,6 +619,8 @@ export default function MapView({
         aria-label="三维交互地图"
         aria-busy={moving}
         data-camera-revision={cameraRevision}
+        data-active-menu={activeMenu}
+        data-visible-stations={stations.length}
       />
       {error && (
         <Alert

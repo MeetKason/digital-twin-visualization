@@ -365,6 +365,7 @@ function ModelPreview({
         <Suspense fallback={<p>加载预览…</p>}>
           <PreviewMap
             scene={scene}
+            activeMenu="home"
             stations={noStations}
             layers={noLayers}
             time={DEMO_TIMES[12]}

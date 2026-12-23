@@ -573,6 +573,15 @@ button.primary {
 .map-toolbar button.active .svgfont {
   filter: brightness(0) invert(1);
 }
+.map-toolbar button:not(.active):hover,
+.map-toolbar button:not(.active):focus-visible {
+  color: var(--primary);
+}
+.map-toolbar button:not(.active):hover .svgfont,
+.map-toolbar button:not(.active):focus-visible .svgfont {
+  filter: brightness(0) saturate(100%) invert(28%) sepia(60%) saturate(2325%)
+    hue-rotate(197deg) brightness(91%) contrast(93%);
+}
 .panel {
   background: #fff;
   border: 1px solid var(--border);
@@ -1840,6 +1849,49 @@ h3 {
   top: 8px;
   width: 320px;
   bottom: 320px;
+}
+.weather-demo-legend {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(280px, calc(100% - 32px));
+  padding: 10px 12px;
+  pointer-events: none !important;
+  background: #fffffff0;
+  border-color: #d6e1ed;
+}
+.weather-demo-legend__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+.weather-demo-legend__items {
+  display: grid;
+  gap: 5px;
+  color: #42586f;
+  font-size: 10px;
+}
+.weather-demo-legend__items > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.weather-demo-legend__items i {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border: 1px solid #1c466c44;
+  border-radius: 3px;
+}
+.weather-demo-legend small {
+  display: block;
+  margin-top: 8px;
+  color: #75879b;
+  font-size: 9px;
 }
 .metric-block {
   margin-bottom: 12px;

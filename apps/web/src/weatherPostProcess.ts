@@ -30,9 +30,9 @@ void main() {
     float line = 1.0 - smoothstep(0.015, 0.065, abs(local.x - center));
     float lengthMask = smoothstep(0.02, 0.13, local.y) *
       (1.0 - smoothstep(0.45, 0.9, local.y));
-    rain = max(rain, line * lengthMask * step(0.36, hashRain(cell + layer * 41.0)));
+    rain = max(rain, line * lengthMask * step(0.58, hashRain(cell + layer * 41.0)));
   }
-  out_FragColor = vec4(mix(base.rgb, vec3(0.78, 0.87, 0.96), min(0.68, rain * 0.63)), base.a);
+  out_FragColor = vec4(mix(base.rgb, vec3(0.78, 0.87, 0.96), min(0.3, rain * 0.3)), base.a);
 }`;
 
 const SNOW_SHADER = `
@@ -60,7 +60,7 @@ void main() {
     vec2 cell = floor(grid);
     vec2 center = vec2(hashSnow(cell + 11.0), hashSnow(cell + 29.0)) * 0.6 + 0.2;
     float flake = 1.0 - smoothstep(0.025, 0.085, length(fract(grid) - center));
-    snow += flake * step(0.32, hashSnow(cell + 53.0)) * (0.28 + layer * 0.07);
+    snow += flake * step(0.48, hashSnow(cell + 53.0)) * (0.28 + layer * 0.07);
   }
   out_FragColor = vec4(mix(base.rgb, vec3(0.94, 0.97, 1.0), min(0.75, snow)), base.a);
 }`;

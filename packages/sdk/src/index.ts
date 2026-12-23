@@ -231,6 +231,8 @@ export interface MapFacade {
   ): () => void;
   /** 在当前场景中心开关街谷流场演示。关闭时移除白膜和粒子。 */
   showFlowDemo?(enabled: boolean): void;
+  /** 切换本地生成、明确标为 Mock 的气象专题地图演示。 */
+  showWeatherDemo?(topic: import("@dtv/contracts").MockWeatherTopic | null, validTime?: string): void;
 }
 
 export * from "./extensions";

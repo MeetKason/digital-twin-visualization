@@ -303,6 +303,10 @@ function WorkArea({
     () => (business.data.stations.length ? business.data.stations : stations),
     [business.data.stations, stations],
   );
+  const mapStations = useMemo(
+    () => (activeMenu === "home" ? managedStations : []),
+    [activeMenu, managedStations],
+  );
   const [modelError, setModelError] = useState("");
   const [environment, setEnvironment] = useState<Environment>("none");
   useEffect(() => {
@@ -320,9 +324,10 @@ function WorkArea({
   useEffect(() => {
     setPlaying(false);
     setEnvironment("none");
+    setStation(null);
   }, [activeMenu]);
   useEffect(() => {
-    if (!map?.placeModel) return;
+    if (activeMenu !== "home" || !map?.placeModel) return;
     let disposed = false;
     const cleanups: (() => void)[] = [];
     for (const station of business.data.stations) {
@@ -354,7 +359,7 @@ function WorkArea({
       disposed = true;
       cleanups.forEach((fn) => fn());
     };
-  }, [map, business.data.stations, business.data.assets, scene.id]);
+  }, [activeMenu, map, business.data.stations, business.data.assets, scene.id]);
   const allLayers = useMemo(
     () => [...layers, ...extension.layers],
     [layers, extension.layers],
@@ -547,8 +552,9 @@ function WorkArea({
             <MapView
               resolvePluginFrame={extension.resolveFrame}
               scene={scene}
+              activeMenu={activeMenu}
               layers={allLayers}
-              stations={managedStations}
+              stations={mapStations}
               time={time}
               dataRevision={dataRevision}
               onReady={ready}

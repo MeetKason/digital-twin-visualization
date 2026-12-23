@@ -57,6 +57,20 @@ test("仅一个授权地区时隐藏地区下拉框", async ({ page }) => {
   await expect(page.getByRole("combobox", { name: "地区场景" })).toHaveCount(0);
 });
 
+test("默认站点只在纵览显示，切换菜单后地图回到场景视角", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "进入演示系统" }).click();
+  const map = page.locator(".map-canvas");
+  await expect(map).toHaveAttribute("data-active-menu", "home");
+  await expect(map).toHaveAttribute("data-visible-stations", "6");
+  await page.locator(".side-navigation").getByRole("button", { name: "气象专题" }).click();
+  await expect(map).toHaveAttribute("data-active-menu", "weather");
+  await expect(map).toHaveAttribute("data-visible-stations", "0");
+  await page.locator(".side-navigation").getByRole("button", { name: "总览地图" }).click();
+  await expect(map).toHaveAttribute("data-active-menu", "home");
+  await expect(map).toHaveAttribute("data-visible-stations", "6");
+});
+
 test("漫游线路高度和点位拖动排序可保存，标题固定", async ({ page }) => {
   test.setTimeout(90000);
   await page.goto("/");
@@ -130,6 +144,9 @@ test("登录、地图、图层、透明度、搜索、时次和地区切换", as
   await page.getByRole("button", { name: "进入演示系统" }).click();
   await expect(page.locator("canvas")).toBeVisible({ timeout: 60000 });
   await expect(page.locator("canvas").first()).toBeVisible({ timeout: 60000 });
+  const toolButton = page.getByRole("button", { name: "工具箱" });
+  await toolButton.hover();
+  await expect(toolButton.locator(".svgfont")).toHaveCSS("filter", /brightness\(0\)/);
   await page.getByRole("switch", { name: "气温实况" }).click();
   await expect(page.locator('[data-layer="temperature"]')).toHaveAttribute(
     "data-status",
@@ -834,6 +851,19 @@ test("专题与设备使用Ant表格并在窄屏保持表头和滚动区可见",
   await page.locator(".side-navigation").getByRole("button", { name: "气象专题" }).click();
   await page.getByRole("menuitem", { name: /02.*强对流/ }).click();
   await expect(page.locator(".topic-map-heading")).toContainText("强对流");
+  await expect(page.locator(".weather-demo-legend")).toHaveAttribute("data-weather-demo", "convection");
+  await expect(page.locator(".weather-demo-legend")).toHaveAttribute("data-source", "mock");
+  await expect(page.locator(".weather-demo-legend")).toContainText("模拟闪电");
+  await page.getByRole("menuitem", { name: /01.*暴雨洪涝/ }).click();
+  await expect(page.locator(".weather-demo-legend")).toHaveAttribute("data-weather-demo", "rainstorm");
+  await expect(page.locator(".weather-demo-legend")).toContainText("深积水示意");
+  await page.getByRole("menuitem", { name: /03.*低温雨雪冰冻/ }).click();
+  await expect(page.locator(".weather-demo-legend")).toHaveAttribute("data-weather-demo", "cold-snow");
+  await expect(page.locator(".weather-demo-legend")).toContainText("桥面重点关注");
+  await page.getByRole("menuitem", { name: /04.*山洪地质灾害/ }).click();
+  await expect(page.locator(".weather-demo-legend")).toHaveAttribute("data-weather-demo", "flash-flood");
+  await expect(page.locator(".weather-demo-legend")).toContainText("沟道汇流方向");
+  await page.getByRole("menuitem", { name: /02.*强对流/ }).click();
   await expect(page.locator(".weather-table .ant-table-tbody tr[data-row-key]")).toHaveCount(6);
   await expect(page.getByRole("columnheader", { name: "有效时次" })).toBeVisible();
   for (const viewport of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]) {

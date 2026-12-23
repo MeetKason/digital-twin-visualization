@@ -1,6 +1,6 @@
 import { UiButton, UiCard } from "../ui/controls";
 import { Alert, Menu, Select, Table, Tag, type TableColumnsType } from "antd";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { deriveMockWeatherWarning, type DataFrame, type MockWeatherTopic } from "@dtv/contracts";
 import type { MapFacade, LayerRuntime } from "@dtv/sdk";
 import type { Station } from "@dtv/contracts";
@@ -8,6 +8,7 @@ import { beijingTime } from "../time";
 import { api } from "../api";
 import { currentWeatherFrame } from "./weatherFrame";
 import type { Business } from "./useBusiness";
+import { buildWeatherDemoPlan } from "../weatherScenario";
 const topics = ["暴雨洪涝", "强对流", "低温雨雪冰冻", "山洪地质灾害", "流场可视化"];
 const topicDescriptions = [
   "降水 / 水位 / 城区积水风险点",
@@ -86,6 +87,15 @@ export function WeatherPage({
     map?.showFlowDemo?.(topic === FLOW_TOPIC);
     return () => map?.showFlowDemo?.(false);
   }, [map, topic]);
+  useEffect(() => {
+    if (topic === FLOW_TOPIC) return;
+    map?.showWeatherDemo?.(topicKeys[topic], time);
+    return () => map?.showWeatherDemo?.(null);
+  }, [map, topic, time]);
+  const scenario = useMemo(
+    () => topic === FLOW_TOPIC ? null : buildWeatherDemoPlan(topicKeys[topic], [0, 0]),
+    [topic],
+  );
   // 将观测按站点编码关联，再由共享 Mock 规则生成带来源标签的提示。
   const latestFrame = currentWeatherFrame(frames, time);
   const rows = business.data.stations.map((station) => {
@@ -238,6 +248,23 @@ export function WeatherPage({
           : `${topics[topic]} · ${scope === "city" ? "当前地区全域" : "重点站点"} · ${windowSize === 1 ? "当前时次" : `近 ${windowSize} 个时次`} · ${beijingTime(time)}`}{" "}
         <span className="tag">Mock</span>
       </div>
+      {scenario && (
+        <section className="weather-demo-legend panel" data-weather-demo={scenario.topic} data-source={scenario.source} aria-label={`${scenario.title}图例`}>
+          <div className="weather-demo-legend__heading">
+            <strong>地图模拟图层</strong>
+            <span className="tag">Mock</span>
+          </div>
+          <div className="weather-demo-legend__items">
+            {scenario.legend.map((item) => (
+              <span key={item.label}>
+                <i style={{ backgroundColor: item.color }} />
+                {item.label}
+              </span>
+            ))}
+          </div>
+          <small>范围与动画为示意，不代表实况或正式预警</small>
+        </section>
+      )}
       <UiCard className="topic-metrics panel" bordered styles={{ body: { padding: 0 } }}>
         <div className="panel-heading">
           <strong>专题指标</strong>
